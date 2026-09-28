@@ -9,7 +9,7 @@ import { db } from '@/db/database';
 import { CHAPTERS } from '@/data/syllabus';
 import type { Deck, Flashcard, Subject } from '@/types/content';
 
-export const SEED_VERSION = 1;
+export const SEED_VERSION = 2;
 
 /** One deck per chapter, derived from the syllabus (structural, not content). */
 function buildDecks(flashcards: Flashcard[]): Deck[] {

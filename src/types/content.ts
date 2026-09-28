@@ -99,6 +99,8 @@ export interface Deck {
 
 export interface RevisionSection {
   heading: string;
+  /** Which revision mode shows this section (spec Section 14). */
+  kind: 'formulas' | 'traps' | 'facts' | 'concepts';
   bullets: string[];
 }
 
@@ -127,6 +129,11 @@ export interface Diagram {
   subCategory?: string;
   /** Simple schematic SVG markup (spec Section 14: schematic, not realistic). */
   svg: string;
+  /**
+   * Data URL of a user-imported image (camera/file). When set, the viewer
+   * renders the image instead of `svg`.
+   */
+  imageDataUrl?: string;
   labels: DiagramLabel[];
   explanation: string;
   facts: string[];

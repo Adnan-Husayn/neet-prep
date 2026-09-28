@@ -43,9 +43,9 @@ export default function App() {
             <Route path="practice" element={<PracticePage />} />
             <Route path="pyq" element={<PyqPage />} />
             <Route path="mocks/*" element={<MocksPage />} />
-            <Route path="revision" element={<RevisionPage />} />
+            <Route path="revision/*" element={<RevisionPage />} />
             <Route path="flashcards/*" element={<FlashcardsPage />} />
-            <Route path="diagrams" element={<DiagramsPage />} />
+            <Route path="diagrams/*" element={<DiagramsPage />} />
             <Route path="mistakes" element={<MistakesPage />} />
             <Route path="saved" element={<SavedPage />} />
             <Route path="notes" element={<NotesPage />} />

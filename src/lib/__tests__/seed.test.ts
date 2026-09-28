@@ -5,7 +5,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/db/database';
-import { clearSeedForTests, seedDatabase } from '../seed';
+import { clearSeedForTests, seedDatabase, SEED_VERSION } from '../seed';
 import type { AppSettings } from '@/types/settings';
 
 const settingsRow = {
@@ -43,7 +43,7 @@ describe('seedDatabase', () => {
   it('seeds all content tables on first run', async () => {
     const r = await seedDatabase();
     expect(r.seeded).toBe(true);
-    expect(r.version).toBe(1);
+    expect(r.version).toBe(SEED_VERSION);
     expect(await counts()).toEqual({
       questions: 180,
       flashcards: 120,
@@ -52,7 +52,7 @@ describe('seedDatabase', () => {
       diagrams: 4,
     });
     const settings = await db.settings.get('settings');
-    expect(settings?.seedVersion).toBe(1);
+    expect(settings?.seedVersion).toBe(SEED_VERSION);
   });
 
   it('is idempotent — a second run changes nothing', async () => {

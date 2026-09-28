@@ -60,6 +60,24 @@ describe('computeStreak', () => {
     expect(s.freezesAvailable).toBe(0);
   });
 
+  it('is idempotent: recomputing does not spend the freeze again', () => {
+    const today = new Date(2026, 8, 30, 12, 0, 0);
+    const stats = statsFor([0, 2, 3].map((n) => daysAgo(n, today)));
+    const first = computeStreak({ state: null, statsByDate: stats, today });
+    const second = computeStreak({ state: first, statsByDate: stats, today });
+    expect(first.current).toBe(3);
+    expect(second).toEqual(first);
+  });
+
+  it('allows only one freeze within a week', () => {
+    const today = new Date(2026, 8, 30, 12, 0, 0);
+    // Missed 1 and 3 days ago: the first miss is bridged, the second breaks it.
+    const stats = statsFor([0, 2, 4, 5].map((n) => daysAgo(n, today)));
+    const s = computeStreak({ state: null, statsByDate: stats, today });
+    expect(s.current).toBe(2);
+    expect(s.freezesAvailable).toBe(0);
+  });
+
   it('breaks on two consecutive missed days', () => {
     const today = new Date(2026, 8, 28, 12, 0, 0);
     const keys = [0, 3, 4].map((n) => daysAgo(n, today)); // missed 1 and 2 days ago

@@ -49,8 +49,10 @@ export function computeStreak({ state, statsByDate, today }: StreakInput): Strea
     freezesAvailable: 1,
     freezeWeekId: weekId,
   };
-  // Weekly freeze allowance resets on a new ISO week.
-  let freezesAvailable = prev.freezeWeekId === weekId ? prev.freezesAvailable : 1;
+  // The freeze is derived from history, never decremented from stored state,
+  // so recomputing is idempotent: at most one missed day in the last 7 days
+  // can be bridged (one freeze per rolling week).
+  let freezesAvailable = 1;
 
   let current = 0;
   let cursor = todayKey;

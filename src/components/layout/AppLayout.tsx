@@ -1,5 +1,6 @@
 import { Suspense, useState } from 'react';
 import { Outlet } from 'react-router-dom';
+import { PasswordNudge } from '@/components/auth/PasswordNudge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useUiStore } from '@/store/ui';
@@ -74,6 +75,9 @@ export default function AppLayout() {
         <main id="main-content" className="flex-1 pb-24 lg:pb-10" tabIndex={-1}>
           <ErrorBoundary>
             <Suspense fallback={<PageSkeleton />}>
+              <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
+                <PasswordNudge />
+              </div>
               <Outlet />
             </Suspense>
           </ErrorBoundary>
@@ -82,7 +86,7 @@ export default function AppLayout() {
         <footer className="hidden border-t border-border lg:block">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3 text-[11px] text-muted-foreground">
             <span>NEET Prep · your personal command center</span>
-            <span>Phase 1 build · local-first, no account needed yet</span>
+            <span>Phase 2 build · local-first, your data never leaves this device</span>
           </div>
         </footer>
       </div>

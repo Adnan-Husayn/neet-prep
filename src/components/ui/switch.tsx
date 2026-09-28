@@ -4,18 +4,20 @@ interface SwitchProps {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   label?: string;
+  id?: string;
   className?: string;
   disabled?: boolean;
 }
 
 /** Accessible switch (button + aria-checked), shadcn-styled. */
-function Switch({ checked, onCheckedChange, label, className, disabled }: SwitchProps) {
+function Switch({ checked, onCheckedChange, label, id, className, disabled }: SwitchProps) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
       aria-label={label}
+      id={id}
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(

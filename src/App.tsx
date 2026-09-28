@@ -1,6 +1,8 @@
 import { lazy } from 'react';
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import AppLayout from '@/components/layout/AppLayout';
+import { AuthGate } from '@/components/auth/AuthGate';
+import { AppearanceEffects } from '@/components/appearance/AppearanceEffects';
 
 /*
  * Route-level lazy loading (Section 39): each section is its own chunk,
@@ -30,26 +32,29 @@ const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 export default function App() {
   return (
     <HashRouter>
-      <Routes>
-        <Route element={<AppLayout />}>
-          <Route index element={<DashboardPage />} />
-          <Route path="syllabus" element={<SyllabusPage />} />
-          <Route path="practice" element={<PracticePage />} />
-          <Route path="pyq" element={<PyqPage />} />
-          <Route path="mocks" element={<MocksPage />} />
-          <Route path="revision" element={<RevisionPage />} />
-          <Route path="flashcards" element={<FlashcardsPage />} />
-          <Route path="diagrams" element={<DiagramsPage />} />
-          <Route path="mistakes" element={<MistakesPage />} />
-          <Route path="saved" element={<SavedPage />} />
-          <Route path="notes" element={<NotesPage />} />
-          <Route path="analytics" element={<AnalyticsPage />} />
-          <Route path="planner" element={<PlannerPage />} />
-          <Route path="focus" element={<FocusPage />} />
-          <Route path="settings" element={<SettingsPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Route>
-      </Routes>
+      <AppearanceEffects />
+      <AuthGate>
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="syllabus" element={<SyllabusPage />} />
+            <Route path="practice" element={<PracticePage />} />
+            <Route path="pyq" element={<PyqPage />} />
+            <Route path="mocks" element={<MocksPage />} />
+            <Route path="revision" element={<RevisionPage />} />
+            <Route path="flashcards" element={<FlashcardsPage />} />
+            <Route path="diagrams" element={<DiagramsPage />} />
+            <Route path="mistakes" element={<MistakesPage />} />
+            <Route path="saved" element={<SavedPage />} />
+            <Route path="notes" element={<NotesPage />} />
+            <Route path="analytics" element={<AnalyticsPage />} />
+            <Route path="planner" element={<PlannerPage />} />
+            <Route path="focus" element={<FocusPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Routes>
+      </AuthGate>
     </HashRouter>
   );
 }

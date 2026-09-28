@@ -14,7 +14,23 @@ Each phase ends with: build + typecheck + tests green, summary, then **stop for 
   - PWA: manifest + generated icons + service worker (offline app shell),
     `navigator.storage.persist()` best-effort
   - Vitest: navigation-config + greeting unit tests
-- [ ] **Phase 2 — Local auth, first-time setup flow, settings**
+- [x] **Phase 2 — Local auth, first-time setup flow, settings**
+  - Auth: `kian` / `kian` seeded on first launch only; salted SHA-256 (Web Crypto),
+    never stored/displayed in plain text; persistent local session until logout;
+    login, logout, change username/password (requires current)/display name;
+    generic error messages; gentle one-time default-password nudge (dismissible)
+  - Setup wizard (7 steps, all skippable with defaults): display name, NEET year
+    (defaults to next May), target /720, prep level, study time, daily minutes +
+    questions, Physics/Chemistry/Biology confidence 1–5; lower confidence → more
+    plan weight (`subjectPlanWeights`, unit-tested)
+  - Settings: Account, Exam, Study (goals, rhythm, revision interval, flashcard
+    limits), Appearance (theme, 5 accent colors, compact mode, animations),
+    Data clearly marked “Coming in Phase 15” (buttons disabled, not faked)
+  - Dexie v1 (`auth`, `settings` tables); Phase 3 extends via version upgrade
+  - shadcn/ui set up via CLI (components.json, Base UI primitives; canonical
+    dialog/form/input/label/select/radio-group/checkbox/textarea/alert/progress);
+    design tokens preserved; Recharts upgraded to v3.10.1
+  - Vitest: crypto (7), onboarding (7), auth+settings integration (11) — 33 total
 - [ ] **Phase 3 — IndexedDB schema, data models, seed content loading**
 - [ ] **Phase 4 — Dashboard and progress tracking**
 - [ ] **Phase 5 — Syllabus**

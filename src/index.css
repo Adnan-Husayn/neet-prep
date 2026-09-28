@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
 /*
  * NEET Prep design tokens.
@@ -244,3 +246,15 @@
   animation-duration: 0.01ms !important;
   transition-duration: 0.01ms !important;
 }
+
+/* Compact density (Settings → Appearance → Compact mode). */
+.compact {
+  --radius: 0.625rem;
+}
+.compact .p-6 { padding: 1rem; }
+.compact .p-5 { padding: 0.875rem; }
+.compact .p-4 { padding: 0.625rem; }
+.compact .gap-6 { gap: 1rem; }
+.compact .gap-4 { gap: 0.625rem; }
+.compact .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+.compact .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; }

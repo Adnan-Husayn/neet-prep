@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Menu, Search, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { greetingFor, supportiveLine } from '@/lib/greeting';
+import { useAuth } from '@/store/auth';
 import ThemeToggle from './ThemeToggle';
 
 interface HeaderProps {
@@ -25,6 +26,7 @@ function formatToday(): string {
 export default function Header({ onOpenDrawer }: HeaderProps) {
   const [searchNoteOpen, setSearchNoteOpen] = useState(false);
   const noteRef = useRef<HTMLDivElement>(null);
+  const displayName = useAuth((s) => s.record?.displayName);
 
   useEffect(() => {
     if (!searchNoteOpen) return;
@@ -58,9 +60,9 @@ export default function Header({ onOpenDrawer }: HeaderProps) {
         </Button>
 
         <div className="min-w-0 flex-1">
-          {/* Display name joins the greeting in Phase 2 (local auth). */}
           <h1 className="truncate text-[15px] font-semibold tracking-tight sm:text-base">
-            {greetingFor()} <span aria-hidden="true">👋</span>
+            {greetingFor()}
+            {displayName ? `, ${displayName}` : ''} <span aria-hidden="true">👋</span>
           </h1>
           <p className="hidden truncate text-xs text-muted-foreground sm:block">
             {supportiveLine()} · {formatToday()}

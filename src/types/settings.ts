@@ -27,6 +27,8 @@ export interface AppSettings {
   revisionDueDays: number;
   flashcardsNewPerDay: number;
   flashcardsMaxReviews: number;
+  /** Weekly study-day goal for the streak card (spec Section 4). */
+  weeklyStudyDays: number;
   updatedAt: string;
   /**
    * Content seed version applied (spec Section 33). Optional so existing

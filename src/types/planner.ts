@@ -18,6 +18,8 @@ export interface PlannerTask {
   /** Deep link into a feature, e.g. { kind: 'pyq', chapter: '...' }. */
   link?: { kind: 'practice' | 'pyq' | 'revision' | 'flashcards' | 'mock'; chapter?: string; subject?: string };
   source: 'manual' | 'recommendation';
+  /** Position within the day's list; lower sorts first. */
+  order: number;
   createdAt: string;
   completedAt: string | null;
 }

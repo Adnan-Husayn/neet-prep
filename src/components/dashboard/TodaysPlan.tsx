@@ -171,7 +171,6 @@ function TaskRow({
     <li
       className={cn(
         'group flex items-start gap-2 rounded-lg border border-border p-3',
-        done && 'opacity-60',
       )}
       {...dragHandlers}
     >
@@ -279,7 +278,7 @@ export default function TodaysPlan({ recommendations }: { recommendations: Recom
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
         <CardTitle className="flex items-center gap-2 text-base">
           <ListTodo className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
           Today's Plan

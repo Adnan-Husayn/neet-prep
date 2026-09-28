@@ -3,11 +3,14 @@
 Automated E2E (Playwright, headless Chromium, production build) already covers:
 first launch → wizard → dashboard · practice → heatmap/streak/Mistake Book ·
 10-question mock with mid-test refresh (score = correct×4 − incorrect) ·
-reload persistence · analytics streak freshness. 4/4 pass.
+reload persistence · export → reset → import → restored ·
+offline reload with no network · axe a11y scan (no serious/critical) on
+login + 8 pages · console error/warning scan · 390px no-overflow check.
+13/13 pass (5 flows + offline on preview; a11y + console + responsive on dev).
 
 This checklist covers what automation can't: look, feel, themes, keyboard,
-PWA, and the long tail of Batch C features. Work top to bottom in one
-sitting; each item states the expected result.
+PWA installability, and the long tail of Batch C features. Work top to bottom
+in one sitting; each item states the expected result.
 
 ## Auth & first launch
 - [ ] Fresh profile → login screen shows; wrong password gives the generic
@@ -93,7 +96,8 @@ sitting; each item states the expected result.
 
 ## PWA & offline
 - [ ] Install prompt (or manual install) works; app opens standalone.
-- [ ] Go offline, reload: the app shell loads and your data is there.
+- [ ] Offline reload is automated (e2e/offline.spec.ts on preview); manually
+      verify once on a real device: airplane mode → reload → data is there.
 - [ ] Revisit after a new build: the update applies on next launch.
 
 ## Settings

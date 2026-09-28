@@ -1,8 +1,25 @@
 import { lazy } from 'react';
 import { HashRouter, Route, Routes } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
 import AppLayout from '@/components/layout/AppLayout';
 import { AuthGate } from '@/components/auth/AuthGate';
 import { AppearanceEffects } from '@/components/appearance/AppearanceEffects';
+import { useUiStore } from '@/store/ui';
+
+/**
+ * Makes framer-motion honor both the OS reduced-motion preference
+ * ("user") and the in-app "animations off" toggle ("always").
+ * The CSS `.no-motion` class covers CSS transitions/animations;
+ * MotionConfig covers JS-driven motion components.
+ */
+function MotionPrefs({ children }: { children: React.ReactNode }) {
+  const animationsEnabled = useUiStore((s) => s.animationsEnabled);
+  return (
+    <MotionConfig reducedMotion={animationsEnabled ? 'user' : 'always'}>
+      {children}
+    </MotionConfig>
+  );
+}
 
 /*
  * Route-level lazy loading (Section 39): each section is its own chunk,
@@ -32,8 +49,9 @@ const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 
 export default function App() {
   return (
-    <HashRouter>
+    <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <AppearanceEffects />
+      <MotionPrefs>
       <AuthGate>
         <Routes>
           <Route element={<AppLayout />}>
@@ -57,6 +75,7 @@ export default function App() {
           </Route>
         </Routes>
       </AuthGate>
+      </MotionPrefs>
     </HashRouter>
   );
 }

@@ -132,7 +132,7 @@ function MockHistoryCard({ mock }: { mock: MockTest }) {
       className={cn(
         'block rounded-xl border bg-card p-4 shadow-sm transition hover:shadow',
         'focus-visible:outline-2 focus-visible:outline-ring',
-        mock.status !== 'completed' && 'pointer-events-none opacity-60',
+        mock.status !== 'completed' && 'pointer-events-none',
       )}
       aria-label={`${mock.config.name}${r ? `, score ${r.score} of ${r.maxScore}` : ''}`}
     >

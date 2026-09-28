@@ -74,4 +74,52 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  build: {
+    // Split third-party code into stable vendor chunks so the main entry
+    // stays small and repeat visits revalidate less.
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (
+            /[\\/]node_modules[\\/](react-dom|react-router-dom|react-router|react|react-is|scheduler)[\\/]/.test(id)
+          ) {
+            return 'vendor-react';
+          }
+          if (id.includes('@remix-run')) return 'vendor-react';
+          if (id.includes('dexie')) return 'vendor-dexie';
+          if (
+            id.includes('recharts') ||
+            id.includes('victory-vendor') ||
+            id.includes('@reduxjs') ||
+            id.includes('react-redux') ||
+            id.includes('reselect') ||
+            id.includes('es-toolkit') ||
+            id.includes('eventemitter3') ||
+            id.includes('decimal.js-light') ||
+            id.includes('tiny-invariant') ||
+            id.includes('use-sync-external-store') ||
+            id.includes('redux') ||
+            id.includes('clsx') ||
+            id.includes('internmap') ||
+            /[\\/]node_modules[\\/]d3/.test(id)
+          ) {
+            return 'vendor-charts';
+          }
+          if (id.includes('zustand') || id.includes('immer')) return 'vendor-state';
+          if (id.includes('zod')) return 'vendor-form';
+          if (
+            id.includes('@radix-ui') ||
+            id.includes('@base-ui') ||
+            id.includes('framer-motion') ||
+            id.includes('lucide-react') ||
+            id.includes('cmdk')
+          ) {
+            return 'vendor-ui';
+          }
+          return 'vendor';
+        },
+      },
+    },
+  },
 });

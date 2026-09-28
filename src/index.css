@@ -75,6 +75,14 @@
   --brand-purple: #7c3aed;
   --brand-purple-bg: #f1eafe;
 
+  /* High-contrast text for small text on tinted backgrounds (badges).
+     Light values are darkened to clear WCAG AA 4.5:1; dark values reuse
+     the base tokens, which already pass on dark tints. */
+  --primary-strong: #1d4ed8;
+  --success-strong: #166534;
+  --warning-strong: #92400e;
+  --destructive-strong: #b91c1c;
+
   /* Charts (recharts reads these via CSS vars) */
   --chart-1: #2563eb;
   --chart-2: #15803d;
@@ -107,6 +115,12 @@
 
   --primary: #6b93f5;
   --primary-foreground: #0b0f1d;
+
+  /* Dark-mode badge text: base tokens already clear AA on dark tints. */
+  --primary-strong: #6b93f5;
+  --success-strong: #4ade80;
+  --warning-strong: #fbbf24;
+  --destructive-strong: #f06666;
 
   --secondary: #232329;
   --secondary-foreground: #ece9e1;
@@ -178,6 +192,10 @@
   --color-warning: var(--warning);
   --color-info: var(--info);
   --color-brand-purple: var(--brand-purple);
+  --color-primary-strong: var(--primary-strong);
+  --color-success-strong: var(--success-strong);
+  --color-warning-strong: var(--warning-strong);
+  --color-destructive-strong: var(--destructive-strong);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
 

@@ -107,7 +107,7 @@ export default function ModePicker({ onCustom }: { onCustom: () => void }) {
             const Icon = ICONS[m.mode];
             const hint = hintFor(m.mode);
             return (
-              <Card key={m.mode} className={cn(hint && 'opacity-75')}>
+              <Card key={m.mode} className={cn(hint && 'border-dashed')}>
                 <CardContent className="flex h-full flex-col p-4">
                   <Icon className="h-6 w-6 text-primary" aria-hidden="true" />
                   <p className="mt-2 font-semibold">{m.label}</p>

@@ -24,7 +24,7 @@ export function TaskRow({ task, showDate = false, compact = false }: { task: Pla
 
   if (compact) {
     return (
-      <li className={cn('flex items-start gap-1.5 text-xs', done && 'opacity-60')}>
+      <li className="flex items-start gap-1.5 text-xs">
         <Checkbox
           checked={done}
           onCheckedChange={() => void toggleTask(task.id)}
@@ -40,7 +40,6 @@ export function TaskRow({ task, showDate = false, compact = false }: { task: Pla
     <li
       className={cn(
         'flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5',
-        done && 'opacity-60',
       )}
     >
       <Checkbox

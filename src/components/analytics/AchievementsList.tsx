@@ -44,10 +44,8 @@ export default function AchievementsList({ achievements }: { achievements: Achie
               return (
                 <li
                   key={a.id}
-                  className={cn(
-                    'flex items-center gap-3 rounded-lg border border-border p-3',
-                    !isUnlocked && 'opacity-60',
-                  )}
+                  className="flex items-center gap-3 rounded-lg border border-border p-3"
+                  aria-label={`${a.name} — ${isUnlocked ? 'unlocked' : 'locked'}`}
                 >
                   <span
                     className={cn(

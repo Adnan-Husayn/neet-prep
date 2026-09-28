@@ -9,6 +9,7 @@ import Header from './Header';
 import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
 import ErrorBoundary from './ErrorBoundary';
+import AchievementToasts from '@/components/analytics/AchievementToasts';
 
 function PageSkeleton() {
   return (
@@ -92,6 +93,7 @@ export default function AppLayout() {
       </div>
 
       <BottomNav />
+      <AchievementToasts />
     </div>
   );
 }

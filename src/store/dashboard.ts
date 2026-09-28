@@ -3,6 +3,7 @@ import { db } from '@/db/database';
 import { computeStreak } from '@/lib/streak';
 import { detectWeakTopics, type WeakTopic } from '@/lib/weakTopics';
 import { isChapterInSyllabus, isQuestionInSyllabus } from '@/lib/syllabusFilter';
+import { useAnalytics } from '@/store/analytics';
 import {
   buildRecommendations,
   recommendationsToTasks,
@@ -239,6 +240,8 @@ export const useDashboard = create<DashboardState>()((set, get) => ({
         recommendations,
         tasks,
       });
+      // Achievement unlocks surface as subtle toasts wherever the user is.
+      void useAnalytics.getState().syncAchievements();
     } catch {
       // IndexedDB unavailable: show the empty state rather than crashing.
       set({ loaded: true });

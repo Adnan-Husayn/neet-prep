@@ -17,6 +17,6 @@ export const ACHIEVEMENT_DEFS: Array<Omit<Achievement, 'unlockedAt'>> = [
   { id: 'pyq-100', name: 'First 100 PYQs', description: 'Solve 100 previous-year questions.', icon: 'book' },
   { id: 'flashcards-500', name: '500 flashcards reviewed', description: 'Review 500 flashcards.', icon: 'brain' },
   { id: 'mock-1', name: 'First mock', description: 'Complete your first mock test.', icon: 'trophy' },
-  { id: 'accuracy-90', name: '90% accuracy', description: 'Score 90%+ in a session of 50+ questions.', icon: 'sparkles' },
+  { id: 'accuracy-90', name: '90% accuracy', description: 'Score 90%+ across 50+ questions in a single day.', icon: 'sparkles' },
   { id: 'questions-1000', name: '1,000 questions', description: 'Solve 1,000 questions.', icon: 'zap' },
 ];

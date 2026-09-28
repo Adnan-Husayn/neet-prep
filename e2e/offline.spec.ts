@@ -13,8 +13,8 @@ import { answerPracticeQuestions, freshLogin } from './helpers';
  */
 test('offline: full reload works with no network', async ({ page, context }) => {
   test.skip(
-    process.env.E2E_SERVER !== 'preview',
-    'offline reload needs the production preview server (service worker)',
+    process.env.E2E_SERVER !== 'preview' && !process.env.E2E_BASE_URL,
+    'offline reload needs a production build (preview or deployed site)',
   );
 
   await freshLogin(page, 'Offline');

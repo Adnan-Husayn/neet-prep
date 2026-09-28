@@ -76,6 +76,21 @@ What the repo already handles:
   when you click **Reload** (so a mock in progress is never interrupted). The
   app also checks for updates hourly and when it returns to the foreground.
 
+### Deploying from the CLI instead
+
+The live site (`https://neet-prep.pages.dev`) was first deployed this way:
+
+```bash
+npm run build
+npx wrangler pages deploy dist --project-name neet-prep --branch master
+```
+
+`wrangler login` first if needed. To run the E2E suite against the live site:
+
+```bash
+E2E_BASE_URL=https://neet-prep.pages.dev npx playwright test
+```
+
 To check headers after deploying:
 
 ```bash

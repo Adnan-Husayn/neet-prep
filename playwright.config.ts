@@ -11,6 +11,8 @@ import { defineConfig } from '@playwright/test';
  */
 const mode = process.env.E2E_SERVER ?? 'dev';
 const port = mode === 'preview' ? 4173 : 5173;
+/** E2E_BASE_URL=https://… runs the suite against a deployed site (no local server). */
+const remoteUrl = process.env.E2E_BASE_URL;
 
 /**
  * Playwright 1.63 prefers the headless-shell binary, which may not be
@@ -38,12 +40,12 @@ export default defineConfig({
   retries: 0,
   reporter: [['list'], ['html', { outputFolder: 'e2e/report', open: 'never' }]],
   use: {
-    baseURL: `http://127.0.0.1:${port}`,
+    baseURL: remoteUrl ?? `http://127.0.0.1:${port}`,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     ...(chromiumExe ? { launchOptions: { executablePath: chromiumExe } } : {}),
   },
-  webServer: {
+  webServer: remoteUrl ? undefined : {
     command:
       mode === 'preview'
         ? `npm run build && npx vite preview --host 127.0.0.1 --port ${port}`

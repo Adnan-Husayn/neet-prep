@@ -15,6 +15,7 @@ import {
   type SessionMode,
 } from '@/lib/questionEngine';
 import { detectWeakTopics } from '@/lib/weakTopics';
+import { applyMistakeOutcome } from '@/lib/mistakeOutcomes';
 import { toLocalDateKey } from '@/lib/time';
 import type { AttemptMode } from '@/types/activity';
 import type { MistakeCategory } from '@/types/notes';
@@ -77,41 +78,6 @@ const EMPTY_REASONS: Record<string, string> = {
 
 function freshSelection(n: number): Array<number | null> {
   return Array.from({ length: n }, () => null);
-}
-
-async function applyMistakeOutcome(
-  questionId: string,
-  correct: boolean,
-  selectedAnswer: number | null,
-  correctAnswer: number,
-  source: 'practice' | 'pyq' | 'mock',
-): Promise<void> {
-  const nowIso = new Date().toISOString();
-  const today = toLocalDateKey(new Date());
-  const existing = await db.mistakes.filter((m) => m.questionId === questionId && !m.resolved).first();
-  if (correct) {
-    if (!existing) return;
-    const lastDay = existing.lastPracticedAt ? toLocalDateKey(new Date(existing.lastPracticedAt)) : null;
-    if (lastDay === today) return; // one counting answer per day
-    const streak = existing.correctStreak + 1;
-    if (streak >= 2) {
-      await db.mistakes.update(existing.id, {
-        correctStreak: streak, lastPracticedAt: nowIso, resolved: true, resolvedAt: nowIso,
-      });
-    } else {
-      await db.mistakes.update(existing.id, { correctStreak: streak, lastPracticedAt: nowIso });
-    }
-  } else if (existing) {
-    await db.mistakes.update(existing.id, {
-      selectedAnswer, timestamp: nowIso, lastPracticedAt: nowIso, correctStreak: 0,
-    });
-  } else {
-    await db.mistakes.add({
-      id: crypto.randomUUID(), questionId, selectedAnswer, correctAnswer,
-      category: null, note: '', timestamp: nowIso, source,
-      resolved: false, resolvedAt: null, correctStreak: 0, lastPracticedAt: nowIso,
-    });
-  }
 }
 
 async function recordAttempt(

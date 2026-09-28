@@ -40,6 +40,8 @@ export interface MockTest {
   /** questionId → selected option index (null = visited but unanswered). */
   responses: Record<string, number | null>;
   markedForReview: string[];
+  /** Question ids the student has opened (for the palette "not visited" state). */
+  visited: string[];
   /** ISO timestamp when the test started. */
   startedAt: string;
   /** Epoch ms when the timer hits zero (survives refresh). */

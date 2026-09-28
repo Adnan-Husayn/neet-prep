@@ -42,7 +42,7 @@ export default function App() {
             <Route path="syllabus/:chapterId" element={<ChapterPage />} />
             <Route path="practice" element={<PracticePage />} />
             <Route path="pyq" element={<PyqPage />} />
-            <Route path="mocks" element={<MocksPage />} />
+            <Route path="mocks/*" element={<MocksPage />} />
             <Route path="revision" element={<RevisionPage />} />
             <Route path="flashcards" element={<FlashcardsPage />} />
             <Route path="diagrams" element={<DiagramsPage />} />

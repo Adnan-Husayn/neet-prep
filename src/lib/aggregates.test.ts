@@ -6,6 +6,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/db/database';
+import { toLocalDateKey } from './time';
 import {
   ensureAggregates,
   rebuildAggregates,
@@ -65,8 +66,9 @@ describe('daily aggregate recorders', () => {
 });
 
 describe('rebuildAggregates', () => {
-  const DAY1 = '2026-09-28';
-  const DAY2 = '2026-09-27';
+  // Seeded days are relative to today so the streak assertion is deterministic.
+  const DAY1 = toLocalDateKey(new Date());
+  const DAY2 = toLocalDateKey(new Date(Date.now() - 86_400_000));
 
   async function seedRaw() {
     await db.attempts.bulkAdd([
@@ -116,6 +118,17 @@ describe('rebuildAggregates', () => {
     expect(d2?.questionsAttempted).toBe(1);
     expect(d2?.questionsCorrect).toBe(1);
     expect(d2?.mocksCompleted).toBe(1);
+  });
+
+  it('rebuilds the streak from the rebuilt stats', async () => {
+    await seedRaw();
+    await db.streak.clear(); // simulate a lost/corrupt streak record
+    await rebuildAggregates();
+
+    const streak = await db.streak.get('streak');
+    // DAY1 (today) and DAY2 (yesterday) both count -> a 2-day live streak.
+    expect(streak?.current).toBe(2);
+    expect(streak?.longest).toBe(2);
   });
 
   it('replaces stale aggregates instead of adding to them', async () => {

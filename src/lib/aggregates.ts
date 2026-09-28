@@ -7,9 +7,10 @@
  * drift out of sync with the raw activity tables.
  */
 
-import { emptyDailyStat, type DailyStat } from '@/types/activity';
+import { emptyDailyStat, type DailyStat, type StreakState } from '@/types/activity';
 import { localDateKeyOf } from './time';
 import { db } from '@/db/database';
+import { computeStreak } from './streak';
 
 /** Fold one attempt into its day's aggregate. */
 export function applyAttempt(stat: DailyStat, correct: boolean): DailyStat {
@@ -90,13 +91,15 @@ export function recordMockAggregate(isoTimestamp: string): Promise<void> {
  * The live write path (the record* functions above) keeps dailyStats in sync
  * on every action, so this is only needed when the aggregates are missing
  * or suspect: it folds attempts, study sessions, revision logs, completed
- * mocks, and flashcard review dates back into per-day rows. Streaks need no
- * separate repair — computeStreak() re-derives them from dailyStats on every
- * dashboard load.
+ * mocks, and flashcard review dates back into per-day rows, then re-derives
+ * and persists the streak from the rebuilt stats.
  *
  * Note: flashcardsReviewed is approximate. Raw tables keep only each card's
  * lastReviewedAt, not a per-day review history, so a card reviewed several
  * times in one day counts once, and only for the day it was last touched.
+ *
+ * Also re-derives and persists the streak from the rebuilt stats, so the
+ * repair covers dailyStats and streaks together.
  */
 export async function rebuildAggregates(): Promise<{ days: number }> {
   const [attempts, sessions, revisions, mocks, flashcards] = await Promise.all([
@@ -129,11 +132,31 @@ export async function rebuildAggregates(): Promise<{ days: number }> {
     ensureDay(stats, f.lastReviewedAt).flashcardsReviewed += 1;
   }
 
-  await db.transaction('rw', db.dailyStats, async () => {
+  const stored = await db.streak.get('streak');
+  const streak: StreakState = computeStreak({
+    state: stored ?? null,
+    statsByDate: indexByDate([...stats.values()]),
+    today: new Date(),
+  });
+  await db.transaction('rw', db.dailyStats, db.streak, async () => {
     await db.dailyStats.clear();
     if (stats.size > 0) await db.dailyStats.bulkPut([...stats.values()]);
+    await db.streak.put(streak);
   });
   return { days: stats.size };
+}
+
+/**
+ * Recompute the streak from dailyStats and persist it if it changed.
+ * Idempotent — safe to call on every page load that shows a streak.
+ */
+export async function refreshStreak(): Promise<StreakState> {
+  const [stats, stored] = await Promise.all([db.dailyStats.toArray(), db.streak.get('streak')]);
+  const streak = computeStreak({ state: stored ?? null, statsByDate: indexByDate(stats), today: new Date() });
+  if (JSON.stringify(stored) !== JSON.stringify(streak)) {
+    await db.streak.put(streak);
+  }
+  return streak;
 }
 
 /**

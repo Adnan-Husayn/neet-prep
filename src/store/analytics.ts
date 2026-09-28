@@ -34,7 +34,7 @@ import {
 import { buildAchievementProgress, evaluateAchievements } from '@/lib/achievements';
 import { detectWeakTopics, type WeakTopic } from '@/lib/weakTopics';
 import { isQuestionInSyllabus } from '@/lib/syllabusFilter';
-import { refreshStreak } from '@/lib/streak';
+import { refreshStreak } from '@/lib/aggregates';
 import { daysBetween, toLocalDateKey } from '@/lib/time';
 
 interface AnalyticsState {

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { db } from '@/db/database';
-import { refreshStreak } from '@/lib/streak';
+import { refreshStreak } from '@/lib/aggregates';
 import { detectWeakTopics, type WeakTopic } from '@/lib/weakTopics';
 import { isChapterInSyllabus, isQuestionInSyllabus } from '@/lib/syllabusFilter';
 import { useAnalytics } from '@/store/analytics';

@@ -7,6 +7,7 @@
  * Async functions here hit IndexedDB; the pure validate/migrate helpers are
  * unit tested separately.
  */
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { db } from '@/db/database';
 import { BACKUP_SCHEMA_VERSION, type BackupFile } from '@/types/backup';
 import { rebuildAggregates } from './aggregates';
@@ -79,6 +80,54 @@ export async function exportBackup(username: string): Promise<BackupFile> {
 /** Suggested download name, e.g. neet-prep-backup-2026-09-29.json. */
 export function backupFileName(now: Date = new Date()): string {
   return `neet-prep-backup-${toLocalDateKey(now)}.json`;
+}
+
+/** Name of the JSON entry inside a ZIP backup. */
+export const ZIP_ENTRY = 'backup.json';
+/** Refuse ZIP entries that would inflate beyond this (guards against zip bombs). */
+const MAX_UNZIPPED_BYTES = 200 * 1024 * 1024;
+
+/** Suggested ZIP download name, e.g. neet-prep-backup-2026-09-29.zip. */
+export function backupZipName(now: Date = new Date()): string {
+  return backupFileName(now).replace(/\.json$/, '.zip');
+}
+
+/** Pack a backup as a compressed ZIP holding a single backup.json. */
+export function packBackupZip(file: BackupFile): Uint8Array {
+  return zipSync({ [ZIP_ENTRY]: strToU8(JSON.stringify(file)) }, { level: 9 });
+}
+
+function isZip(bytes: Uint8Array): boolean {
+  return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
+}
+
+/**
+ * Parse an uploaded backup, either a .zip (from packBackupZip) or plain
+ * JSON, detected by content rather than extension. Throws an Error with a
+ * user-facing message on anything unreadable.
+ */
+export function parseBackupUpload(bytes: Uint8Array): unknown {
+  let text: string;
+  if (isZip(bytes)) {
+    let entries: Record<string, Uint8Array>;
+    try {
+      entries = unzipSync(bytes, {
+        filter: (f) => f.name.endsWith(ZIP_ENTRY) && f.originalSize <= MAX_UNZIPPED_BYTES,
+      });
+    } catch {
+      throw new Error('That ZIP file is damaged and could not be opened.');
+    }
+    const entry = Object.values(entries)[0];
+    if (!entry) throw new Error(`That ZIP file does not contain a ${ZIP_ENTRY}.`);
+    text = strFromU8(entry);
+  } else {
+    text = strFromU8(bytes);
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error('That file is not a valid backup (expected .zip or .json).');
+  }
 }
 
 /**

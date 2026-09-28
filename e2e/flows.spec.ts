@@ -9,7 +9,8 @@ import { answerPracticeQuestions, freshLogin, idbCount, idbGetAll, localTodayKey
  * 2. Practice session → answers land in heatmap, streak, Mistake Book
  * 3. Custom 10-question mock, refresh mid-test → score = correct×4 − incorrect
  * 4. Data persists after a full page reload
- * 5. Export → reset → import → data is fully restored (Phase 15)
+ * 5. Export (.zip) → reset → import → data is fully restored (Phase 15)
+ * 6. JSON export still imports; a broken ZIP is rejected
  */
 
 test('first launch → setup wizard → dashboard', async ({ page }) => {
@@ -170,8 +171,9 @@ test('export → reset → import → data is fully restored', async ({ page }) 
   // Export: capture the downloaded JSON.
   await page.goto('/#/settings');
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: /export backup/i }).click();
+  await page.getByRole('button', { name: /export backup \(\.zip\)/i }).click();
   const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^neet-prep-backup-\d{4}-\d{2}-\d{2}\.zip$/);
   const backupPath = await download.path();
   expect(backupPath).toBeTruthy();
   await expect(page.getByText(/backup downloaded/i)).toBeVisible();
@@ -212,4 +214,25 @@ test('export → reset → import → data is fully restored', async ({ page }) 
   await expect(
     page.getByRole('group', { name: /daily activity cells/i }).getByLabel(new RegExp(`${today}: 5 questions`, 'i')),
   ).toBeVisible({ timeout: 15_000 });
+});
+
+test('JSON export still imports; a broken ZIP is rejected with a clear error', async ({ page }) => {
+  await freshLogin(page, 'Backup');
+  await answerPracticeQuestions(page, 3);
+
+  await page.goto('/#/settings');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: /export as json/i }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\.json$/);
+  await page.locator('input[type="file"]').setInputFiles((await download.path())!);
+  await expect(page.getByText(/\d+ records/i)).toBeVisible();
+  await page.getByRole('button', { name: /^cancel$/i }).click();
+
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'broken.zip',
+    mimeType: 'application/zip',
+    buffer: Buffer.from([0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 4, 5, 6]),
+  });
+  await expect(page.getByRole('alert')).toContainText(/zip file is damaged/i);
 });

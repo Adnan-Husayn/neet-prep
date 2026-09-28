@@ -3,6 +3,7 @@
  * Runs against fake IndexedDB.
  */
 import 'fake-indexeddb/auto';
+import { strToU8, zipSync } from 'fflate';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/db/database';
 import { BACKUP_SCHEMA_VERSION } from '@/types/backup';
@@ -11,6 +12,8 @@ import {
   exportBackup,
   importBackup,
   migrateBackupFile,
+  packBackupZip,
+  parseBackupUpload,
   resetAllData,
   validateBackupFile,
 } from '../backup';
@@ -141,5 +144,41 @@ describe('export / import round-trip', () => {
     await importBackup(file, 'replace');
     expect(await db.notes.get('stale')).toBeUndefined();
     expect(await db.notes.get('n1')).toBeDefined();
+  });
+});
+
+describe('zip backups', () => {
+  it('round-trips export → zip → parse → validate', async () => {
+    await db.notes.put({ id: 'n1', title: 'Zip me' } as never);
+    const file = await exportBackup('abdulrehman');
+    const zip = packBackupZip(file);
+    expect(zip[0]).toBe(0x50); // "PK"
+    const parsed = parseBackupUpload(zip);
+    expect(parsed).toEqual(file);
+    expect(validateBackupFile(parsed).ok).toBe(true);
+  });
+
+  it('still accepts plain JSON backups', async () => {
+    const file = await exportBackup('abdulrehman');
+    const parsed = parseBackupUpload(new TextEncoder().encode(JSON.stringify(file)));
+    expect(parsed).toEqual(file);
+  });
+
+  it('never includes the auth table', async () => {
+    const parsed = parseBackupUpload(packBackupZip(await exportBackup('abdulrehman'))) as {
+      data: Record<string, unknown>;
+    };
+    expect(Object.keys(parsed.data)).not.toContain('auth');
+  });
+
+  it('rejects a zip without backup.json', () => {
+    const zip = zipSync({ 'other.txt': strToU8('hi') });
+    expect(() => parseBackupUpload(zip)).toThrow(/does not contain/);
+  });
+
+  it('rejects a damaged zip and non-JSON text', () => {
+    const zip = packBackupZip({ schemaVersion: 1, exportedAt: '', username: 'x', data: {} } as never);
+    expect(() => parseBackupUpload(zip.slice(0, 20))).toThrow(/damaged/);
+    expect(() => parseBackupUpload(strToU8('not json'))).toThrow(/not a valid backup/);
   });
 });

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { AlertTriangle, Database, Download, Trash2, Upload } from 'lucide-react';
+import { AlertTriangle, Database, Download, FileArchive, Trash2, Upload } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,9 +18,12 @@ import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/store/auth';
 import {
   backupFileName,
+  backupZipName,
   exportBackup,
   importBackup,
   migrateBackupFile,
+  packBackupZip,
+  parseBackupUpload,
   resetAllData,
   validateBackupFile,
   type ImportMode,
@@ -28,7 +31,7 @@ import {
 } from '@/lib/backup';
 
 /**
- * Data section (spec Section 30): full JSON export, validated import with
+ * Data section (spec Section 30): full export as ZIP (default) or JSON, validated import with
  * schema migration, and a guarded reset. The auth table is never exported.
  */
 export function DataSettings() {
@@ -48,16 +51,19 @@ export function DataSettings() {
   const [resetOpen, setResetOpen] = useState(false);
   const [resetAck, setResetAck] = useState(false);
 
-  async function onExport() {
+  async function onExport(format: 'zip' | 'json') {
     setBusy('export');
     setNotice(null);
     try {
       const file = await exportBackup(username);
-      const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
+      const blob =
+        format === 'zip'
+          ? new Blob([packBackupZip(file)], { type: 'application/zip' })
+          : new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = backupFileName();
+      a.download = format === 'zip' ? backupZipName() : backupFileName();
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -83,9 +89,9 @@ export function DataSettings() {
     setImportErrors([]);
     let parsed: unknown;
     try {
-      parsed = JSON.parse(await f.text());
-    } catch {
-      setImportErrors(['That file is not valid JSON.']);
+      parsed = parseBackupUpload(new Uint8Array(await f.arrayBuffer()));
+    } catch (err) {
+      setImportErrors([err instanceof Error ? err.message : 'That file could not be read.']);
       return;
     }
     const validation = validateBackupFile(parsed);
@@ -153,7 +159,7 @@ export function DataSettings() {
         </div>
         <CardDescription>
           Your data lives in this browser&apos;s IndexedDB and never leaves the device.
-          Backups are plain JSON files you control.
+          Backups are ZIP (or plain JSON) files you control.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-5">
@@ -173,12 +179,16 @@ export function DataSettings() {
           </div>
           <p className="text-xs text-muted-foreground">
             Download everything — questions, attempts, mocks, flashcards, notes, planner, stats —
-            as one JSON file. Your login is never included.
+            as one compressed ZIP file. Your login is never included.
           </p>
-          <div>
-            <Button variant="outline" onClick={onExport} disabled={busy !== null}>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => onExport('zip')} disabled={busy !== null}>
+              <FileArchive className="size-4" aria-hidden />
+              {busy === 'export' ? 'Exporting…' : 'Export backup (.zip)'}
+            </Button>
+            <Button variant="ghost" onClick={() => onExport('json')} disabled={busy !== null}>
               <Download className="size-4" aria-hidden />
-              {busy === 'export' ? 'Exporting…' : 'Export backup'}
+              Export as JSON
             </Button>
           </div>
         </div>
@@ -191,14 +201,14 @@ export function DataSettings() {
             <Upload className="size-4" aria-hidden /> Restore
           </div>
           <p className="text-xs text-muted-foreground">
-            Restore from a backup file. Older backups are migrated automatically;
+            Restore from a .zip or .json backup file. Older backups are migrated automatically;
             damaged files are rejected before anything is touched.
           </p>
           <div>
             <input
               ref={fileRef}
               type="file"
-              accept=".json,application/json"
+              accept=".zip,.json,application/zip,application/json"
               className="hidden"
               onChange={onPickFile}
               aria-label="Choose a backup file"

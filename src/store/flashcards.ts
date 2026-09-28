@@ -6,6 +6,7 @@ import { create } from 'zustand';
 import { db } from '@/db/database';
 import { buildQueue, deckCounts, gradeCard, isDue, type SrsRating, type StudyQueue } from '@/lib/srs';
 import { recordFlashcardsAggregate } from '@/lib/aggregates';
+import { markSearchIndexDirty } from '@/lib/searchIndex';
 import { defaultSettings } from '@/lib/onboarding';
 import { toLocalDateKey } from '@/lib/time';
 import type { Deck, Flashcard, Subject } from '@/types/content';
@@ -35,6 +36,7 @@ interface FlashcardsState {
 async function refresh(set: (p: Partial<FlashcardsState>) => void) {
   const [decks, cards] = await Promise.all([db.decks.toArray(), db.flashcards.toArray()]);
   set({ decks, cards, loaded: true });
+  markSearchIndexDirty();
 }
 
 export const useFlashcards = create<FlashcardsState>()((set, get) => ({

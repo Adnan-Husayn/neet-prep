@@ -16,6 +16,7 @@ import { db } from '@/db/database';
 import { MISTAKE_CATEGORIES, type Mistake, type MistakeCategory } from '@/types/notes';
 import { useFlashcards } from '@/store/flashcards';
 import { cn } from '@/lib/utils';
+import { markSearchIndexDirty } from '@/lib/searchIndex';
 import { BookOpenCheck, Layers, Target } from 'lucide-react';
 import type { Question } from '@/types/content';
 
@@ -309,6 +310,7 @@ function MistakeDetailDialog({ mistake, question, onClose, onSaved, onPractice }
       category: (category || null) as MistakeCategory | null,
       note: note.trim(),
     });
+    markSearchIndexDirty();
     await onSaved();
   }
 

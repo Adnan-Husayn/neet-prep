@@ -16,7 +16,9 @@ export default function PracticePage() {
   const phase = usePractice((s) => s.phase);
   const [searchParams] = useSearchParams();
   const [customising, setCustomising] = useState(false);
-  const [tab, setTab] = useState<'practice' | 'bank'>('practice');
+  const [tab, setTab] = useState<'practice' | 'bank'>(() =>
+    searchParams.get('tab') === 'bank' ? 'bank' : 'practice',
+  );
   const chapterParam = searchParams.get('chapter') ?? undefined;
 
   if (phase === 'playing') return <Player />;

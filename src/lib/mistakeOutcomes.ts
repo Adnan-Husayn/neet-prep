@@ -8,6 +8,7 @@
  */
 import { db } from '@/db/database';
 import { toLocalDateKey } from './time';
+import { markSearchIndexDirty } from './searchIndex';
 
 export type MistakeSource = 'practice' | 'pyq' | 'mock';
 
@@ -44,4 +45,5 @@ export async function applyMistakeOutcome(
       resolved: false, resolvedAt: null, correctStreak: 0, lastPracticedAt: nowIso,
     });
   }
+  markSearchIndexDirty();
 }

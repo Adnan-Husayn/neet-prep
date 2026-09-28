@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { Menu, Search, Sparkles } from 'lucide-react';
+import { Menu, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { greetingFor, supportiveLine } from '@/lib/greeting';
 import { useAuth } from '@/store/auth';
+import { useCommandPalette } from '@/components/CommandPalette';
 import ThemeToggle from './ThemeToggle';
 
 interface HeaderProps {
@@ -20,31 +20,10 @@ function formatToday(): string {
 
 /**
  * Top header: greeting, global search entry point, theme toggle.
- * The command palette itself ships in Phase 14 — the button is present
- * but clearly marked so it is never a fake placeholder.
  */
 export default function Header({ onOpenDrawer }: HeaderProps) {
-  const [searchNoteOpen, setSearchNoteOpen] = useState(false);
-  const noteRef = useRef<HTMLDivElement>(null);
+  const setPaletteOpen = useCommandPalette((s) => s.setOpen);
   const displayName = useAuth((s) => s.record?.displayName);
-
-  useEffect(() => {
-    if (!searchNoteOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSearchNoteOpen(false);
-    };
-    const onClick = (e: MouseEvent) => {
-      if (noteRef.current && !noteRef.current.contains(e.target as Node)) {
-        setSearchNoteOpen(false);
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onClick);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('mousedown', onClick);
-    };
-  }, [searchNoteOpen]);
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
@@ -69,14 +48,13 @@ export default function Header({ onOpenDrawer }: HeaderProps) {
           </p>
         </div>
 
-        <div className="relative" ref={noteRef}>
+        <div className="relative">
           <Button
             variant="outline"
             className="hidden w-56 justify-start gap-2 text-muted-foreground sm:inline-flex md:w-64"
-            onClick={() => setSearchNoteOpen((v) => !v)}
-            aria-expanded={searchNoteOpen}
-            aria-label="Search (command palette arrives in Phase 14)"
-            title="Command palette arrives in Phase 14"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Search everything (Ctrl+K)"
+            title="Search everything (Ctrl+K)"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
             <span className="flex-1 text-left text-sm">Search…</span>
@@ -88,28 +66,11 @@ export default function Header({ onOpenDrawer }: HeaderProps) {
             variant="ghost"
             size="icon"
             className="sm:hidden"
-            onClick={() => setSearchNoteOpen((v) => !v)}
-            aria-expanded={searchNoteOpen}
-            aria-label="Search (command palette arrives in Phase 14)"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Search everything"
           >
             <Search aria-hidden="true" />
           </Button>
-
-          {searchNoteOpen && (
-            <div
-              role="status"
-              className="pop-elevated absolute right-0 top-11 w-72 rounded-xl border border-border bg-popover p-4 text-popover-foreground"
-            >
-              <p className="flex items-center gap-2 text-sm font-semibold">
-                <Sparkles className="h-4 w-4 text-brand-purple" aria-hidden="true" />
-                Command palette
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Global search across questions, PYQs, notes, flashcards and more arrives in{' '}
-                <strong className="text-foreground">Phase 14</strong>.
-              </p>
-            </div>
-          )}
         </div>
 
         <ThemeToggle />

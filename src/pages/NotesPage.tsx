@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,6 +13,7 @@ import {
 import { db } from '@/db/database';
 import { Markdown } from '@/components/notes/Markdown';
 import { cn } from '@/lib/utils';
+import { markSearchIndexDirty } from '@/lib/searchIndex';
 import { ArrowLeft, NotebookPen, Pin, PinOff, Plus, Search, Trash2 } from 'lucide-react';
 import type { Note } from '@/types/notes';
 import type { MockTest } from '@/types/mocks';
@@ -30,11 +32,13 @@ export default function NotesPage() {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
 
   async function refresh(selectId?: string | null) {
     const ns = await db.notes.orderBy('updatedAt').reverse().toArray();
     setNotes(ns);
     if (selectId !== undefined) setSelectedId(selectId);
+    markSearchIndexDirty();
   }
 
   useEffect(() => {
@@ -45,7 +49,28 @@ export default function NotesPage() {
       ]);
       setNotes(ns);
       setMocks(ms);
+      // Deep link from the command palette: ?new=1 starts a fresh note.
+      if (searchParams.get('new') === '1') {
+        const now = new Date().toISOString();
+        const id = crypto.randomUUID();
+        await db.notes.add({
+          id, title: 'Untitled note', bodyMarkdown: '', tags: [],
+          pinned: false, createdAt: now, updatedAt: now,
+        });
+        const fresh = await db.notes.orderBy('updatedAt').reverse().toArray();
+        setNotes(fresh);
+        setSelectedId(id);
+        setEditing(true);
+        setSearchParams({}, { replace: true });
+      }
+      // Deep link from the command palette: ?note=<id> selects that note.
+      const noteId = searchParams.get('note');
+      if (noteId && ns.some((n) => n.id === noteId)) {
+        setSelectedId(noteId);
+        setSearchParams({}, { replace: true });
+      }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const filtered = useMemo(() => {

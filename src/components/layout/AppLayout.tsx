@@ -10,6 +10,7 @@ import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
 import ErrorBoundary from './ErrorBoundary';
 import AchievementToasts from '@/components/analytics/AchievementToasts';
+import { CommandPalette } from '@/components/CommandPalette';
 
 function PageSkeleton() {
   return (
@@ -94,6 +95,7 @@ export default function AppLayout() {
 
       <BottomNav />
       <AchievementToasts />
+      <CommandPalette />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { db } from '@/db/database';
-import { computeStreak } from '@/lib/streak';
+import { refreshStreak } from '@/lib/streak';
 import { detectWeakTopics, type WeakTopic } from '@/lib/weakTopics';
 import { isChapterInSyllabus, isQuestionInSyllabus } from '@/lib/syllabusFilter';
 import { useAnalytics } from '@/store/analytics';
@@ -121,11 +121,7 @@ export const useDashboard = create<DashboardState>()((set, get) => ({
         ) || attempts.length > 0;
 
       // Streak: recompute deterministically from daily stats, persist if changed.
-      const stored = await db.streak.get('streak');
-      const streak = computeStreak({ state: stored ?? null, statsByDate, today: now });
-      if (JSON.stringify(stored) !== JSON.stringify(streak)) {
-        await db.streak.put(streak);
-      }
+      const streak = await refreshStreak();
 
       // Join attempts with question metadata for topic/chapter/subject.
       // Out-of-syllabus content (e.g. Potentiometer attempts under Current

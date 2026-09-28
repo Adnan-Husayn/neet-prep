@@ -1,5 +1,8 @@
 /**
- * Streak calculation (spec Section 20). Pure functions, unit tested.
+ * Streak calculation (spec Section 20). The compute* functions are pure and
+ * unit tested; refreshStreak() is the async companion that re-derives the
+ * persisted streak from dailyStats. Every surface that displays the streak
+ * (dashboard, analytics) calls it on load so the number is never stale.
  *
  * A day counts toward the streak if ANY of:
  * - 10+ questions attempted
@@ -13,6 +16,8 @@
  */
 
 import type { DailyStat, StreakState } from '@/types/activity';
+import { db } from '@/db/database';
+import { indexByDate } from './aggregates';
 import { addDaysToKey, daysBetween, isoWeekId, toLocalDateKey } from './time';
 
 export function dayCountsTowardStreak(day: DailyStat): boolean {
@@ -94,4 +99,17 @@ function counts(stat: DailyStat | undefined): boolean {
 /** Supportive, zero-guilt line after a missed day (spec Section 20). */
 export function welcomeBackLine(): string {
   return 'Welcome back. Every day is a fresh start.';
+}
+
+/**
+ * Recompute the streak from dailyStats and persist it if it changed.
+ * Idempotent — safe to call on every page load that shows a streak.
+ */
+export async function refreshStreak(): Promise<StreakState> {
+  const [stats, stored] = await Promise.all([db.dailyStats.toArray(), db.streak.get('streak')]);
+  const streak = computeStreak({ state: stored ?? null, statsByDate: indexByDate(stats), today: new Date() });
+  if (JSON.stringify(stored) !== JSON.stringify(streak)) {
+    await db.streak.put(streak);
+  }
+  return streak;
 }

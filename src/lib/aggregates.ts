@@ -82,3 +82,83 @@ export function recordFlashcardsAggregate(count: number, isoTimestamp: string): 
 export function recordMockAggregate(isoTimestamp: string): Promise<void> {
   return upsertDay(isoTimestamp, (s) => ({ ...s, mocksCompleted: s.mocksCompleted + 1 }));
 }
+
+/**
+ * Rebuild dailyStats from the raw activity tables (spec Section 39; Phase 15
+ * import flows call this after restoring a backup).
+ *
+ * The live write path (the record* functions above) keeps dailyStats in sync
+ * on every action, so this is only needed when the aggregates are missing
+ * or suspect: it folds attempts, study sessions, revision logs, completed
+ * mocks, and flashcard review dates back into per-day rows. Streaks need no
+ * separate repair — computeStreak() re-derives them from dailyStats on every
+ * dashboard load.
+ *
+ * Note: flashcardsReviewed is approximate. Raw tables keep only each card's
+ * lastReviewedAt, not a per-day review history, so a card reviewed several
+ * times in one day counts once, and only for the day it was last touched.
+ */
+export async function rebuildAggregates(): Promise<{ days: number }> {
+  const [attempts, sessions, revisions, mocks, flashcards] = await Promise.all([
+    db.attempts.toArray(),
+    db.studySessions.toArray(),
+    db.revisionLogs.toArray(),
+    db.mocks.toArray(),
+    db.flashcards.toArray(),
+  ]);
+
+  const stats = new Map<string, DailyStat>();
+
+  for (const a of attempts) {
+    const day = ensureDay(stats, a.timestamp);
+    day.questionsAttempted += 1;
+    if (a.correct) day.questionsCorrect += 1;
+  }
+  for (const s of sessions) {
+    ensureDay(stats, s.endedAt).studySec += Math.max(0, Math.round(s.durationSec));
+  }
+  for (const r of revisions) {
+    ensureDay(stats, r.timestamp).revisions += 1;
+  }
+  for (const m of mocks) {
+    if (m.status !== 'completed' || !m.result?.submittedAt) continue;
+    ensureDay(stats, m.result.submittedAt).mocksCompleted += 1;
+  }
+  for (const f of flashcards) {
+    if (!f.lastReviewedAt) continue;
+    ensureDay(stats, f.lastReviewedAt).flashcardsReviewed += 1;
+  }
+
+  await db.transaction('rw', db.dailyStats, async () => {
+    await db.dailyStats.clear();
+    if (stats.size > 0) await db.dailyStats.bulkPut([...stats.values()]);
+  });
+  return { days: stats.size };
+}
+
+/**
+ * Startup guard (wired into AuthGate): if dailyStats is empty but raw
+ * activity exists, rebuild the aggregates once. No-op on a genuine first
+ * launch (no raw data) and whenever aggregates are already present.
+ * Never throws — a failure here must not block the app.
+ */
+export async function ensureAggregates(): Promise<void> {
+  try {
+    const [statsCount, attemptCount, sessionCount, revisionCount, mockCount, cardCount] =
+      await Promise.all([
+        db.dailyStats.count(),
+        db.attempts.count(),
+        db.studySessions.count(),
+        db.revisionLogs.count(),
+        db.mocks.filter((m) => m.status === 'completed').count(),
+        db.flashcards.filter((f) => f.lastReviewedAt != null).count(),
+      ]);
+    const hasRawData =
+      attemptCount + sessionCount + revisionCount + mockCount + cardCount > 0;
+    if (statsCount === 0 && hasRawData) {
+      await rebuildAggregates();
+    }
+  } catch {
+    /* non-fatal — pages degrade to friendly empty states */
+  }
+}

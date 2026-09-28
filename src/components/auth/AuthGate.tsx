@@ -5,6 +5,7 @@ import { LoginPage } from '@/components/auth/LoginPage';
 import { SetupWizard } from '@/components/setup/SetupWizard';
 import { Logo } from '@/components/brand/Logo';
 import { seedDatabase } from '@/lib/seed';
+import { ensureAggregates } from '@/lib/aggregates';
 
 /**
  * Authentication + first-time-setup gate (spec Sections 2–3).
@@ -25,7 +26,11 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     // Content seeding is idempotent (SEED_VERSION-guarded). It must finish
     // before any content-backed page renders, so the bank/flashcards/revision
     // pages never see an unseeded database on first launch.
+    // Section 39: if dailyStats went missing (e.g. cleared, or written before
+    // the aggregate pipeline existed) while raw activity survives, rebuild
+    // the aggregates once. Both steps are non-fatal.
     seedDatabase()
+      .then(() => ensureAggregates())
       .catch(() => {
         /* non-fatal — pages degrade to friendly empty states */
       })

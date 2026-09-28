@@ -34,6 +34,7 @@ import {
 import { buildAchievementProgress, evaluateAchievements } from '@/lib/achievements';
 import { detectWeakTopics, type WeakTopic } from '@/lib/weakTopics';
 import { isQuestionInSyllabus } from '@/lib/syllabusFilter';
+import { refreshStreak } from '@/lib/streak';
 import { daysBetween, toLocalDateKey } from '@/lib/time';
 
 interface AnalyticsState {
@@ -100,12 +101,14 @@ export const useAnalytics = create<AnalyticsState>()((set, get) => ({
   async load(range) {
     const nextRange = range ?? get().range;
     try {
-      const [stats, joined, mocks, streak] = await Promise.all([
+      const [stats, joined, mocks] = await Promise.all([
         db.dailyStats.toArray(),
         joinAttempts(),
         db.mocks.toArray(),
-        db.streak.get('streak'),
       ]);
+      // The streak is re-derived here (not just read) so it is never stale
+      // when the user opens Analytics before the dashboard.
+      const streak = await refreshStreak();
       const statsR = statsInRange(stats, nextRange);
       const attemptsR = attemptsInRange(joined, nextRange);
       const mocksList = mocks as MockTest[];

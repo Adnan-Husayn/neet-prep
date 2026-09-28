@@ -1,5 +1,6 @@
-import ComingSoon from '@/components/ComingSoon';
+import PyqVault from './pyq/PyqVault';
 
+/** PYQ Vault route (spec Section 9). */
 export default function PyqPage() {
-  return <ComingSoon path="/pyq" />;
+  return <PyqVault />;
 }

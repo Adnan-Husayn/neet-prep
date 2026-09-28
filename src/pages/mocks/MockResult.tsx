@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { MOCK_SUBJECTS, SUBJECT_LABELS, useMocks } from '@/store/mocks';
 import { chapterBreakdown, rankAgainstPrevious, timeAnalysis } from '@/lib/mockScoring';
 import { db } from '@/db/database';
+import SaveButton from '@/components/library/SaveButton';
 import { cn } from '@/lib/utils';
 import { ArrowLeft, ArrowRight, CheckCircle2, Target, Timer, TrendingUp, XCircle } from 'lucide-react';
 import type { Question, Subject } from '@/types/content';
@@ -246,13 +247,16 @@ export default function MockResult() {
               <CardContent className="p-4 sm:p-5">
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-sm font-semibold tabular-nums">Q{i + 1} · {SUBJECT_LABELS[q.subject]} · {q.chapter}</p>
-                  <Badge variant={state === 'correct' ? 'default' : state === 'incorrect' ? 'destructive' : 'outline'} className={cn(state === 'correct' && 'bg-green-600 hover:bg-green-600')}>
+                  <div className="flex items-center gap-1">
+                    <SaveButton kind="mock-question" refId={q.id} mockId={mock.id} label={`mock question ${i + 1}`} />
+                    <Badge variant={state === 'correct' ? 'default' : state === 'incorrect' ? 'destructive' : 'outline'} className={cn(state === 'correct' && 'bg-green-600 hover:bg-green-600')}>
                     <span className="flex items-center gap-1">
                       {state === 'correct' && <CheckCircle2 className="h-3 w-3" aria-hidden />}
                       {state === 'incorrect' && <XCircle className="h-3 w-3" aria-hidden />}
                       {state === 'correct' ? 'Correct' : state === 'incorrect' ? 'Incorrect' : 'Unattempted'}
                     </span>
                   </Badge>
+                  </div>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{q.question}</p>
                 <div className="mt-3 space-y-1.5">

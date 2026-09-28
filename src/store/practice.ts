@@ -63,7 +63,7 @@ interface PracticeState {
   tick: () => void;
   finishSession: () => Promise<void>;
   reset: () => void;
-  toggleBookmark: (questionId: string) => Promise<boolean>;
+  toggleBookmark: (questionId: string, kind?: 'question' | 'pyq') => Promise<boolean>;
   refreshBookmarks: () => Promise<void>;
   saveNote: (questionId: string, title: string, body: string) => Promise<void>;
   createFlashcard: (questionId: string, deckId: string, front: string, back: string) => Promise<void>;
@@ -298,8 +298,9 @@ export const usePractice = create<PracticeState>()((set, get) => {
         submitted: [], timeSpent: [], timeLeft: null, summary: null, emptyReason: null,
       }),
 
-    toggleBookmark: async (questionId) => {
-      const existing = await db.bookmarks.where('[kind+refId]').equals(['question', questionId]).first();
+    toggleBookmark: async (questionId, kind = 'question') => {
+      const kinds = kind === 'pyq' ? ['question', 'pyq'] as const : ['question'] as const;
+      const existing = await db.bookmarks.where('[kind+refId]').anyOf(kinds.map((k) => [k, questionId])).first();
       if (existing) {
         await db.bookmarks.delete(existing.id);
         const next = new Set(get().bookmarkedIds);
@@ -308,7 +309,7 @@ export const usePractice = create<PracticeState>()((set, get) => {
         return false;
       }
       await db.bookmarks.add({
-        id: crypto.randomUUID(), kind: 'question', refId: questionId, createdAt: new Date().toISOString(),
+        id: crypto.randomUUID(), kind, refId: questionId, createdAt: new Date().toISOString(),
       });
       const next = new Set(get().bookmarkedIds);
       next.add(questionId);
@@ -317,7 +318,7 @@ export const usePractice = create<PracticeState>()((set, get) => {
     },
 
     refreshBookmarks: async () => {
-      const bookmarked = await db.bookmarks.where('[kind+refId]').between(['question', ''], ['question', '\uffff']).toArray();
+      const bookmarked = await db.bookmarks.where('kind').anyOf(['question', 'pyq']).toArray();
       set({ bookmarkedIds: new Set(bookmarked.map((b) => b.refId)) });
     },
 

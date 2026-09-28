@@ -23,7 +23,7 @@ export default function QuestionActions({ question }: { question: Question }) {
         size="sm"
         aria-pressed={bookmarked}
         aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark this question'}
-        onClick={() => void toggleBookmark(question.id)}
+        onClick={() => void toggleBookmark(question.id, question.isPYQ ? 'pyq' : 'question')}
       >
         <Bookmark className={cn('h-4 w-4', bookmarked && 'fill-current')} aria-hidden="true" />
         <span className="hidden sm:inline">{bookmarked ? 'Saved' : 'Save'}</span>

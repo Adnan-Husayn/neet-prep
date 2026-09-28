@@ -14,6 +14,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import { useFlashcards } from '@/store/flashcards';
+import SaveButton from '@/components/library/SaveButton';
 import { buildQueue } from '@/lib/srs';
 import { toLocalDateKey } from '@/lib/time';
 import { cn } from '@/lib/utils';
@@ -135,6 +136,7 @@ export default function DeckDetail() {
                   </div>
                 </div>
                 <div className="flex shrink-0 gap-1">
+                  <SaveButton kind="flashcard" refId={c.id} label="flashcard" className="px-2" />
                   <Button variant="ghost" size="icon" onClick={() => setCardDialog({ open: true, editing: c })} aria-label="Edit card">
                     <Pencil className="h-4 w-4" aria-hidden />
                   </Button>

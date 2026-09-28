@@ -10,6 +10,7 @@ import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { db } from '@/db/database';
+import SaveButton from '@/components/library/SaveButton';
 import DiagramCanvas from '@/components/diagrams/DiagramCanvas';
 import { cn } from '@/lib/utils';
 import { ArrowLeft, Eye, EyeOff, MapPinPlus, Play, Trash2 } from 'lucide-react';
@@ -107,6 +108,7 @@ export default function DiagramViewer() {
           <Button size="sm" onClick={() => navigate('practice')} disabled={diagram.labels.length === 0}>
             <Play className="mr-2 h-4 w-4" aria-hidden /> Practice
           </Button>
+          <SaveButton kind="diagram" refId={diagram.id} label={diagram.title} />
           {diagram.isUserImport && (
             confirmDelete ? (
               <>

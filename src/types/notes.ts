@@ -53,13 +53,21 @@ export interface Note {
   updatedAt: string;
 }
 
-export type BookmarkKind = 'question' | 'revision' | 'diagram' | 'flashcard';
+export type BookmarkKind =
+  | 'question'
+  | 'pyq'
+  | 'revision'
+  | 'diagram'
+  | 'flashcard'
+  | 'mock-question';
 
 export interface Bookmark {
   id: string;
   kind: BookmarkKind;
   /** id of the bookmarked entity. */
   refId: string;
+  /** For mock-question bookmarks: the mock they came from. */
+  mockId?: string;
   folder?: string;
   createdAt: string;
 }

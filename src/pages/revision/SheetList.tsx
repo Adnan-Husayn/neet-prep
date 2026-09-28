@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { db } from '@/db/database';
+import SaveButton from '@/components/library/SaveButton';
 import { SUBJECT_LABELS, type RevisionSheet, type Subject } from '@/types/content';
 import { Zap } from 'lucide-react';
 
@@ -51,12 +52,15 @@ export default function SheetList() {
               </h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 {list.map((sheet) => (
-                  <Link
+                  <div
                     key={sheet.id}
-                    to={sheet.id}
-                    className="block rounded-xl border bg-card p-4 shadow-sm transition hover:shadow focus-visible:outline-2 focus-visible:outline-ring"
-                    aria-label={`Revise ${sheet.chapter}`}
+                    className="rounded-xl border bg-card shadow-sm transition hover:shadow"
                   >
+                    <Link
+                      to={sheet.id}
+                      className="block p-4 pb-1 focus-visible:outline-2 focus-visible:outline-ring rounded-t-xl"
+                      aria-label={`Revise ${sheet.chapter}`}
+                    >
                     <CardHeader className="p-0">
                       <CardTitle className="flex items-center gap-2 text-base">
                         <Zap className="h-4 w-4 text-amber-500" aria-hidden />
@@ -68,7 +72,11 @@ export default function SheetList() {
                         {sheet.sections.length} sections · 5 / 10 / 20-minute modes
                       </p>
                     </CardContent>
-                  </Link>
+                    </Link>
+                    <div className="px-4 pb-3">
+                      <SaveButton kind="revision" refId={sheet.id} label={`revision sheet for ${sheet.chapter}`} />
+                    </div>
+                  </div>
                 ))}
               </div>
             </section>

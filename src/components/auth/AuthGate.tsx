@@ -1,9 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '@/store/auth';
 import { useSettings } from '@/store/settings';
 import { LoginPage } from '@/components/auth/LoginPage';
 import { SetupWizard } from '@/components/setup/SetupWizard';
 import { Logo } from '@/components/brand/Logo';
+import { seedDatabase } from '@/lib/seed';
 
 /**
  * Authentication + first-time-setup gate (spec Sections 2–3).
@@ -16,13 +17,22 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const settingsLoaded = useSettings((s) => s.loaded);
   const setupCompleted = useSettings((s) => s.settings?.setupCompleted);
   const loadSettings = useSettings((s) => s.load);
+  const [seeded, setSeeded] = useState(false);
 
   useEffect(() => {
     init();
     loadSettings();
+    // Content seeding is idempotent (SEED_VERSION-guarded). It must finish
+    // before any content-backed page renders, so the bank/flashcards/revision
+    // pages never see an unseeded database on first launch.
+    seedDatabase()
+      .catch(() => {
+        /* non-fatal — pages degrade to friendly empty states */
+      })
+      .finally(() => setSeeded(true));
   }, [init, loadSettings]);
 
-  if (status === 'loading' || !settingsLoaded) {
+  if (status === 'loading' || !settingsLoaded || !seeded) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4" role="status" aria-label="Loading">

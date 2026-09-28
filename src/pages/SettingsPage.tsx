@@ -5,8 +5,8 @@ import { ExamSettings } from '@/components/settings/ExamSettings';
 import { StudySettings } from '@/components/settings/StudySettings';
 
 /**
- * Settings (spec Section 30). Account, Exam, Study, and Appearance are fully
- * functional in Phase 2; Data (export/import/reset) is marked as Phase 15.
+ * Settings (spec Section 30). Account, Exam, Study, Appearance, and Data
+ * (export/import/reset) are all functional.
  */
 export default function SettingsPage() {
   return (

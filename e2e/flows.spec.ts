@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { freshLogin, idbCount, idbGetAll, localTodayKey } from './helpers';
+import { answerPracticeQuestions, freshLogin, idbCount, idbGetAll, localTodayKey } from './helpers';
 
 /**
  * Batch C end-to-end flows, run in headless Chromium inside this VM
@@ -9,6 +9,7 @@ import { freshLogin, idbCount, idbGetAll, localTodayKey } from './helpers';
  * 2. Practice session → answers land in heatmap, streak, Mistake Book
  * 3. Custom 10-question mock, refresh mid-test → score = correct×4 − incorrect
  * 4. Data persists after a full page reload
+ * 5. Export → reset → import → data is fully restored (Phase 15)
  */
 
 test('first launch → setup wizard → dashboard', async ({ page }) => {
@@ -26,23 +27,9 @@ test('practice answers appear in heatmap, streak and Mistake Book', async ({ pag
   await freshLogin(page, 'E2E');
   const today = localTodayKey();
 
-  // Start a Practice-mode session (20 questions, immediate feedback).
-  await page.goto('/#/practice');
-  await page.getByRole('button', { name: /^start$/i }).first().click();
-  await expect(page.getByText(/question 1 of 20/i)).toBeVisible();
-
-  // Answer 10 questions: pick option A, submit, advance.
-  for (let i = 0; i < 10; i++) {
-    await page.keyboard.press('1');
-    await page.keyboard.press('Enter'); // submit
-    await expect(page.getByText(/correct|incorrect/i).first()).toBeVisible({ timeout: 10_000 });
-    await page.keyboard.press('Enter'); // next question
-    if (i < 9) await expect(page.getByText(new RegExp(`question ${i + 2} of 20`, 'i'))).toBeVisible();
-  }
-
-  // End early → results.
-  await page.getByRole('button', { name: /^end$/i }).click();
-  await expect(page.getByText(/session|results|summary/i).first()).toBeVisible({ timeout: 10_000 });
+  // Start a Practice-mode session (20 questions, immediate feedback) and
+  // answer 10 questions: pick option A, submit, advance.
+  await answerPracticeQuestions(page, 10);
 
   // Raw records: exactly 10 attempts, and the daily aggregate folded them.
   expect(await idbCount(page, 'attempts')).toBe(10);
@@ -165,4 +152,64 @@ test('data persists after a full page reload', async ({ page }) => {
   expect(await idbCount(page, 'attempts')).toBe(3);
   const stats = await idbGetAll<{ date: string; questionsAttempted: number }>(page, 'dailyStats');
   expect(stats.find((s) => s.date === localTodayKey())?.questionsAttempted).toBe(3);
+});
+
+test('export → reset → import → data is fully restored', async ({ page }) => {
+  await freshLogin(page, 'Backup');
+  const today = localTodayKey();
+
+  // Generate real activity: 5 practice answers + a note.
+  await answerPracticeQuestions(page, 5);
+  expect(await idbCount(page, 'attempts')).toBe(5);
+  await page.goto('/#/notes?new=1');
+  await page.getByLabel(/title/i).fill('Backup me');
+  await page.getByLabel(/body \(markdown\)/i).fill('Please survive the round-trip.');
+  await page.getByRole('button', { name: /save note/i }).click();
+  await expect.poll(() => idbCount(page, 'notes'), { timeout: 10_000 }).toBeGreaterThanOrEqual(1);
+
+  // Export: capture the downloaded JSON.
+  await page.goto('/#/settings');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: /export backup/i }).click();
+  const download = await downloadPromise;
+  const backupPath = await download.path();
+  expect(backupPath).toBeTruthy();
+  await expect(page.getByText(/backup downloaded/i)).toBeVisible();
+
+  // Reset: explicit confirmation. The app returns to the setup wizard
+  // (settings were wiped); skip it to reach an empty dashboard.
+  await page.getByRole('button', { name: /reset all data/i }).click();
+  const resetDialog = page.getByRole('dialog');
+  await resetDialog.getByText(/i understand this permanently deletes/i).click();
+  await expect(resetDialog.getByRole('button', { name: /^erase everything$/i })).toBeEnabled();
+  await resetDialog.getByRole('button', { name: /^erase everything$/i }).click();
+  await expect(page.getByText(/let's set up your prep/i)).toBeVisible({ timeout: 30_000 });
+  expect(await idbCount(page, 'attempts')).toBe(0);
+  await page.getByRole('button', { name: /skip for now/i }).click();
+  // The wizard is gone (it was gating the #/settings route, which is why
+  // we're still on Settings). Head to the dashboard to confirm it's empty.
+  await page.goto('/#/');
+  await expect(page.getByText(/your dashboard is waiting for its first data/i)).toBeVisible({
+    timeout: 30_000,
+  });
+
+  // Import the backup we just exported (replace mode).
+  await page.goto('/#/settings');
+  await page.locator('input[type="file"]').setInputFiles(backupPath!);
+  await expect(page.getByText(/\d+ records/i)).toBeVisible();
+  await page.getByRole('button', { name: /^import backup$/i }).click();
+  await expect(page.getByText(/restored \d+ records/i)).toBeVisible({ timeout: 15_000 });
+
+  // After the automatic reload, everything is back: raw records,
+  // aggregates, and the dashboard heatmap.
+  await expect.poll(() => idbCount(page, 'attempts'), { timeout: 20_000 }).toBe(5);
+  const stats = await idbGetAll<{ date: string; questionsAttempted: number }>(page, 'dailyStats');
+  expect(stats.find((s) => s.date === today)?.questionsAttempted).toBe(5);
+  const notes = await idbGetAll<{ title: string }>(page, 'notes');
+  expect(notes.some((n) => n.title === 'Backup me')).toBe(true);
+
+  await page.goto('/#/');
+  await expect(
+    page.getByRole('group', { name: /daily activity cells/i }).getByLabel(new RegExp(`${today}: 5 questions`, 'i')),
+  ).toBeVisible({ timeout: 15_000 });
 });

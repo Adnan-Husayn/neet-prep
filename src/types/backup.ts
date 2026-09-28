@@ -10,7 +10,7 @@ export interface BackupFile {
   exportedAt: string;
   username: string;
   data: {
-    settings?: unknown;
+    settings?: unknown[];
     questions?: unknown[];
     attempts?: unknown[];
     studySessions?: unknown[];
@@ -25,8 +25,9 @@ export interface BackupFile {
     goals?: unknown[];
     diagrams?: unknown[];
     dailyStats?: unknown[];
-    streak?: unknown;
+    streak?: unknown[];
     achievements?: unknown[];
     chapterStatusOverrides?: unknown[];
+    revisionSheets?: unknown[];
   };
 }

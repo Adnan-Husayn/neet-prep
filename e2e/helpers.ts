@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 /**
@@ -84,4 +85,20 @@ export function localTodayKey(): string {
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${d.getFullYear()}-${m}-${day}`;
+}
+
+/** Answer `count` Practice-mode questions (option A, submit, advance), then end the session. */
+export async function answerPracticeQuestions(page: Page, count: number) {
+  await page.goto('/#/practice');
+  await page.getByRole('button', { name: /^start$/i }).first().click();
+  await expect(page.getByText(/question 1 of 20/i)).toBeVisible();
+  for (let i = 0; i < count; i++) {
+    await page.keyboard.press('1');
+    await page.keyboard.press('Enter'); // submit
+    await expect(page.getByText(/correct|incorrect/i).first()).toBeVisible({ timeout: 10_000 });
+    await page.keyboard.press('Enter'); // next question
+    if (i < count - 1) await expect(page.getByText(new RegExp(`question ${i + 2} of 20`, 'i'))).toBeVisible();
+  }
+  await page.getByRole('button', { name: /^end$/i }).click();
+  await expect(page.getByText(/session|results|summary/i).first()).toBeVisible({ timeout: 10_000 });
 }

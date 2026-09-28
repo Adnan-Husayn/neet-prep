@@ -99,7 +99,8 @@ sitting; each item states the expected result.
 ## Settings
 - [ ] Account (display name, password change), Exam (target year/score),
       Study (daily goals, out-of-syllabus toggle), Appearance (theme).
-- [ ] Data tab still says "Coming in Phase 15" (it does — that's next).
+- [ ] Data: export downloads a JSON backup; importing a damaged file shows
+      clear errors; reset asks for explicit confirmation first.
 - [ ] Toggling "include out-of-syllabus" hides/shows Potentiometer and
       Digestion and Absorption everywhere (practice, mocks, analytics).
 

@@ -1,6 +1,9 @@
-/** Local authentication record (spec Section 2). Single row, id = 'local'. */
+/**
+ * Local authentication record (spec Section 2). 'local' is the student's
+ * account; 'test' is the developer's test login (shares the same study data).
+ */
 export interface AuthRecord {
-  id: 'local';
+  id: 'local' | 'test';
   username: string;
   displayName: string;
   /** Random per-user salt, hex-encoded. */

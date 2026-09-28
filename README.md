@@ -39,7 +39,9 @@ E2E_SERVER=preview npx playwright test   # E2E against the production build
 
 On first launch the app seeds a single local user, username `abdulrehman`.
 The default password is defined in `src/store/auth.ts`; change it after first
-login under **Settings → Account**. The password is stored as a salted SHA-256
+login under **Settings → Account**.
+A developer test login, `adnan` (password in `src/store/auth.ts`), is also seeded.
+It opens the **same** study data. The app is single-user; it's a second key, not a second profile. The password is stored as a salted SHA-256
 hash and is never exported. It is a privacy lock for a shared device, not real
 security — anyone with the device's browser profile can read IndexedDB.
 

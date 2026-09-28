@@ -154,3 +154,54 @@ describe('settings flow', () => {
     expect(row?.dailyQuestionTarget).toBe(120);
   });
 });
+
+describe('test login (adnan)', () => {
+  it('is seeded alongside the default user, hash only', async () => {
+    await useAuth.getState().init();
+    const test = await db.auth.get('test');
+    expect(test?.username).toBe('adnan');
+    expect(test?.passwordHash).not.toContain('husayn');
+    expect(await db.auth.get('local')).toBeDefined();
+  });
+
+  it('is added to an existing install that only has the default user', async () => {
+    await useAuth.getState().init();
+    await db.auth.delete('test');
+    useAuth.setState({ status: 'loading', record: null, error: null });
+    await useAuth.getState().init();
+    expect((await db.auth.get('test'))?.username).toBe('adnan');
+    expect(await db.auth.count()).toBe(2);
+  });
+
+  it('logs in as adnan / husayn and restores that session', async () => {
+    await useAuth.getState().init();
+    expect(await useAuth.getState().login('adnan', 'husayn')).toBe(true);
+    expect(useAuth.getState().record?.id).toBe('test');
+    useAuth.setState({ status: 'loading', record: null, error: null });
+    await useAuth.getState().init();
+    expect(useAuth.getState().status).toBe('ready');
+    expect(useAuth.getState().record?.username).toBe('adnan');
+  });
+
+  it("does not accept one user's password for the other", async () => {
+    await useAuth.getState().init();
+    expect(await useAuth.getState().login('adnan', 'rehman')).toBe(false);
+    expect(await useAuth.getState().login('abdulrehman', 'husayn')).toBe(false);
+  });
+
+  it('password change on adnan leaves the default user untouched', async () => {
+    await useAuth.getState().init();
+    await useAuth.getState().login('adnan', 'husayn');
+    const before = await db.auth.get('local');
+    await useAuth.getState().changePassword('husayn', 'newpass');
+    expect(await db.auth.get('local')).toEqual(before);
+    await useAuth.getState().logout();
+    expect(await useAuth.getState().login('adnan', 'newpass')).toBe(true);
+  });
+
+  it('cannot rename a user to a taken username', async () => {
+    await useAuth.getState().init();
+    await useAuth.getState().login('adnan', 'husayn');
+    await expect(useAuth.getState().changeUsername('abdulrehman')).rejects.toThrow(/taken/);
+  });
+});

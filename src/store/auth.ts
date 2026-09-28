@@ -13,6 +13,8 @@ import type { AuthRecord } from '@/types/auth';
  * Local authentication (spec Section 2).
  *
  * - Default credentials (abdulrehman / rehman) are seeded ONLY on first launch.
+ * - A developer test login (adnan) is seeded if missing. It is a second way in
+ *   to the SAME study data (single-user app), not a separate profile.
  * - Only a salted SHA-256 hash is stored — never the plain-text password.
  * - The session persists locally (IndexedDB row + a localStorage token) until logout.
  * - This is a local privacy lock, not genuine client-side security.
@@ -20,6 +22,9 @@ import type { AuthRecord } from '@/types/auth';
 export const DEFAULT_USERNAME = 'abdulrehman';
 /** Default password, used only to seed the first-launch hash. Never stored. */
 const DEFAULT_PASSWORD = 'rehman';
+export const TEST_USERNAME = 'adnan';
+/** Test password, used only to seed the test login's hash. Never stored. */
+const TEST_PASSWORD = 'husayn';
 const SESSION_STORAGE_KEY = 'neet-prep-session';
 
 type AuthStatus = 'loading' | 'unauthenticated' | 'ready';
@@ -77,6 +82,28 @@ async function seedIfNeeded(): Promise<AuthRecord> {
   return record;
 }
 
+/** Seed the developer test login if it doesn't exist yet (also on existing installs). */
+async function seedTestUserIfNeeded(): Promise<AuthRecord> {
+  const existing = await db.auth.get('test');
+  if (existing) return existing;
+  const now = new Date().toISOString();
+  const salt = generateSalt();
+  const record: AuthRecord = {
+    id: 'test',
+    username: TEST_USERNAME,
+    displayName: 'Adnan',
+    passwordSalt: salt,
+    passwordHash: await hashPassword(TEST_PASSWORD, salt),
+    sessionToken: null,
+    passwordChangedAt: now, // no "change your default password" nudge
+    passwordNudgeDismissed: true,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await db.auth.add(record);
+  return record;
+}
+
 async function saveRecord(record: AuthRecord): Promise<AuthRecord> {
   const next = { ...record, updatedAt: new Date().toISOString() };
   await db.auth.put(next);
@@ -91,9 +118,11 @@ export const useAuth = create<AuthState>()((set, get) => ({
   init: async () => {
     try {
       const record = await seedIfNeeded();
+      const testRecord = await seedTestUserIfNeeded();
       const token = readStoredToken();
-      if (token && record.sessionToken && token === record.sessionToken) {
-        set({ record, status: 'ready', error: null });
+      const active = [record, testRecord].find((r) => token && r.sessionToken === token);
+      if (active) {
+        set({ record: active, status: 'ready', error: null });
       } else {
         set({ record, status: 'unauthenticated', error: null });
       }
@@ -105,10 +134,15 @@ export const useAuth = create<AuthState>()((set, get) => ({
   login: async (username, password) => {
     set({ error: null });
     try {
-      const record = (await db.auth.get('local')) ?? (await seedIfNeeded());
-      const usernameOk = username.trim().toLowerCase() === record.username.toLowerCase();
-      const passwordOk = await verifyPassword(password, record.passwordSalt, record.passwordHash);
-      if (!usernameOk || !passwordOk) {
+      const candidates = [
+        (await db.auth.get('local')) ?? (await seedIfNeeded()),
+        (await db.auth.get('test')) ?? (await seedTestUserIfNeeded()),
+      ];
+      const wanted = username.trim().toLowerCase();
+      const record = candidates.find((r) => r.username.toLowerCase() === wanted);
+      const passwordOk =
+        !!record && (await verifyPassword(password, record.passwordSalt, record.passwordHash));
+      if (!record || !passwordOk) {
         // Generic message — never reveal whether the username or password was wrong.
         set({ error: 'Invalid username or password.' });
         return false;
@@ -148,6 +182,10 @@ export const useAuth = create<AuthState>()((set, get) => ({
     const name = username.trim();
     if (!/^[a-zA-Z0-9._-]{3,32}$/.test(name)) {
       throw new Error('Username must be 3–32 characters: letters, numbers, . _ -');
+    }
+    const others = (await db.auth.toArray()).filter((r) => r.id !== record.id);
+    if (others.some((r) => r.username.toLowerCase() === name.toLowerCase())) {
+      throw new Error('That username is already taken.');
     }
     set({ record: await saveRecord({ ...record, username: name }) });
   },

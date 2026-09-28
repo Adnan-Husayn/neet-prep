@@ -36,3 +36,6 @@ coverage/
 # Playwright generated
 test-results/
 e2e/report/
+
+# Cloudflare wrangler local state
+.wrangler/

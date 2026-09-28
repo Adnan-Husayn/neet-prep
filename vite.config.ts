@@ -15,8 +15,9 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       // Offline-first: precache the app shell so it loads with no network
-      // after the first visit. Updates apply automatically on next launch.
-      registerType: 'autoUpdate',
+      // after the first visit. New builds wait for the user to click
+      // "Reload" in the update banner (no silent stale/half-updated tabs).
+      registerType: 'prompt',
       includeAssets: ['favicon.svg', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'],
       manifest: {
         name: 'NEET Prep — Personal Command Center',
@@ -60,6 +61,10 @@ export default defineConfig({
       workbox: {
         // SPA: serve the app shell for client-side routes when offline.
         navigateFallback: 'index.html',
+        // First install takes control immediately (offline works right away);
+        // later versions still wait for the Reload click (prompt mode).
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         // Dexie/IndexedDB data never leaves the device, so no runtime
         // caching of API responses is needed — everything is static.

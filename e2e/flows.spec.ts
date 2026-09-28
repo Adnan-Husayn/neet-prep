@@ -140,10 +140,11 @@ test('data persists after a full page reload', async ({ page }) => {
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press('1');
     await page.keyboard.press('Enter');
-    await expect(page.getByText(/correct|incorrect/i).first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Correct', { exact: true }).first()).toBeVisible({ timeout: 10_000 });
     await page.keyboard.press('Enter');
+    if (i < 2) await expect(page.getByText(new RegExp(`question ${i + 2} of 20`, 'i'))).toBeVisible();
   }
-  expect(await idbCount(page, 'attempts')).toBe(3);
+  await expect.poll(() => idbCount(page, 'attempts'), { timeout: 10_000 }).toBe(3);
 
   // Full reload: still signed in, data intact.
   await page.reload();

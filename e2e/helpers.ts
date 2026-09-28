@@ -95,7 +95,10 @@ export async function answerPracticeQuestions(page: Page, count: number) {
   for (let i = 0; i < count; i++) {
     await page.keyboard.press('1');
     await page.keyboard.press('Enter'); // submit
-    await expect(page.getByText(/correct|incorrect/i).first()).toBeVisible({ timeout: 10_000 });
+    // Wait for the reveal itself: the exact "Correct" label on the right
+    // option. A loose /correct/ match can hit the question text ("Which is
+    // correct?") before submission lands, and the next Enter gets lost.
+    await expect(page.getByText('Correct', { exact: true }).first()).toBeVisible({ timeout: 10_000 });
     await page.keyboard.press('Enter'); // next question
     if (i < count - 1) await expect(page.getByText(new RegExp(`question ${i + 2} of 20`, 'i'))).toBeVisible();
   }

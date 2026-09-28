@@ -74,6 +74,11 @@ export default function ChapterPage() {
               verify
             </Badge>
           )}
+          {!vm.inCurrentSyllabus && (
+            <Badge variant="warning" title="Removed from the NMC NEET-UG 2024 syllabus; excluded from practice, mocks, weak topics, recommendations and progress by default">
+              Not in current syllabus
+            </Badge>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <ChapterStatusBadge status={vm.status} overridden={vm.overridden} />
@@ -135,8 +140,13 @@ export default function ChapterPage() {
         <CardContent>
           <ul className="grid gap-2 sm:grid-cols-2">
             {vm.chapter.topics.map((t) => (
-              <li key={t} className="rounded-lg bg-muted px-3 py-2 text-sm">
-                {t}
+              <li key={t.name} className="flex items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
+                <span>{t.name}</span>
+                {!t.inCurrentSyllabus && (
+                  <Badge variant="warning" className="shrink-0">
+                    Not in syllabus
+                  </Badge>
+                )}
               </li>
             ))}
           </ul>

@@ -29,6 +29,13 @@ export interface AppSettings {
   flashcardsMaxReviews: number;
   /** Weekly study-day goal for the streak card (spec Section 4). */
   weeklyStudyDays: number;
+  /**
+   * Include chapters/topics removed from the current NMC NEET-UG syllabus in
+   * practice, mocks, weak-topic detection, recommendations and syllabus
+   * progress. Default false — out-of-syllabus content stays visible in the
+   * syllabus with a badge but out of study pools.
+   */
+  includeOutOfSyllabus: boolean;
   updatedAt: string;
   /**
    * Content seed version applied (spec Section 33). Optional so existing

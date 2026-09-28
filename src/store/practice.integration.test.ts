@@ -128,3 +128,32 @@ describe('persisting question actions', () => {
     expect(m1.note).toBe('rushed it');
   });
 });
+
+describe('out-of-syllabus exclusion (NMC 2024)', () => {
+  it('excludes removed chapters/topics from practice pools unless opted in', async () => {
+    await db.questions.bulkAdd([
+      { ...makeQ('out-ch'), subject: 'botany', chapter: 'Digestion and Absorption' },
+      { ...makeQ('out-topic', 'Current Electricity'), topic: 'Potentiometer' },
+    ]);
+    const start = () => usePractice.getState().startCustom({ count: 10, immediateFeedback: true, perQuestionSec: null });
+    const ids = () => usePractice.getState().questions.map((q) => q.id);
+
+    // Default: excluded.
+    const res = await start();
+    expect(res.ok).toBe(true);
+    expect(ids()).not.toContain('out-ch');
+    expect(ids()).not.toContain('out-topic');
+    expect(ids()).toHaveLength(3); // only the three in-syllabus seeds
+
+    // Opt in via Settings: included.
+    await db.settings.put({
+      id: 'settings',
+      includeOutOfSyllabus: true,
+      updatedAt: new Date().toISOString(),
+    } as never);
+    const res2 = await start();
+    expect(res2.ok).toBe(true);
+    expect(ids()).toContain('out-ch');
+    expect(ids()).toContain('out-topic');
+  });
+});

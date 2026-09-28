@@ -51,7 +51,10 @@ const ROWS: Row[] = [
     'Ribosomes translate mRNA into polypeptide chains.',
     'Ribosomes',
   ],
-  // verify: photorespiration appears cut from the rationalized NCERT — confirm against NMC 2024 syllabus; also misplaced (photosynthesis topic in the Cell chapter).
+  // verify: photorespiration was dropped from the rationalized NCERT text, but the
+  // NMC NEET-UG 2024 syllabus keeps "Photosynthesis in Higher Plants" with no
+  // listed deletions. Inclusion is uncertain, so the question stays in-syllabus
+  // with this flag rather than being silently dropped.
   [
     'bot-cell-05', 'Cell: Structure and Function', 'Cell: The Unit of Life', 'Cell organelles and their functions', 'medium',
     'Photorespiration involves the cooperation of chloroplasts with',
@@ -192,7 +195,6 @@ ROWS.push(
     'C4 leaves show a wreath-like arrangement of bundle-sheath cells around the vascular bundles.',
     'Kranz anatomy',
   ],
-  // verify: photorespiration appears cut from the rationalized NCERT — confirm against NMC 2024 syllabus before keeping.
   [
     'bot-phs-08', 'Plant Physiology', 'Photosynthesis in Higher Plants', 'Calvin cycle (C3 pathway)', 'medium',
     'The first stable product of CO₂ fixation in the Calvin cycle is',

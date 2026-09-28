@@ -41,6 +41,7 @@ export function defaultSettings(now: Date = new Date()): AppSettings {
     flashcardsNewPerDay: DEFAULT_FLASHCARDS_NEW_PER_DAY,
     flashcardsMaxReviews: DEFAULT_FLASHCARDS_MAX_REVIEWS,
     weeklyStudyDays: 5,
+    includeOutOfSyllabus: false,
     updatedAt: now.toISOString(),
   };
 }

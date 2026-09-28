@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { db } from '@/db/database';
 import { computeStreak } from '@/lib/streak';
 import { detectWeakTopics, type WeakTopic } from '@/lib/weakTopics';
+import { isChapterInSyllabus, isQuestionInSyllabus } from '@/lib/syllabusFilter';
 import {
   buildRecommendations,
   recommendationsToTasks,
@@ -126,20 +127,29 @@ export const useDashboard = create<DashboardState>()((set, get) => ({
       }
 
       // Join attempts with question metadata for topic/chapter/subject.
+      // Out-of-syllabus content (e.g. Potentiometer attempts under Current
+      // Electricity) is excluded here so it never feeds weak topics or
+      // recommendations unless the user opted in via Settings.
+      const includeOut = settings?.includeOutOfSyllabus ?? false;
       const qById = new Map(questions.map((q) => [q.id, q]));
       const joined = attempts
         .map((a) => {
           const q = qById.get(a.questionId);
-          return q ? { ...a, topic: q.topic, chapter: q.chapter, subject: q.subject } : null;
+          if (!q) return null;
+          if (!includeOut && !isQuestionInSyllabus(q)) return null;
+          return { ...a, topic: q.topic, chapter: q.chapter, subject: q.subject };
         })
         .filter((a): a is NonNullable<typeof a> => a !== null);
 
       // PYQ frequency per chapter for weak-topic ranking.
       const pyqFreq = new Map<string, number>();
       for (const q of questions) {
-        if (q.isPYQ) pyqFreq.set(q.chapter, (pyqFreq.get(q.chapter) ?? 0) + 1);
+        if (q.isPYQ && (includeOut || isQuestionInSyllabus(q)))
+          pyqFreq.set(q.chapter, (pyqFreq.get(q.chapter) ?? 0) + 1);
       }
-      const weakTopics = detectWeakTopics(joined, pyqFreq, now).slice(0, 5);
+      const weakTopics = detectWeakTopics(joined, pyqFreq, now, {
+        includeOutOfSyllabus: includeOut,
+      }).slice(0, 5);
 
       // Revision recency per chapter.
       const lastRevisedByChapter = new Map<string, string>();
@@ -169,7 +179,7 @@ export const useDashboard = create<DashboardState>()((set, get) => ({
         joined.map((a) => ({ correct: a.correct, timestamp: a.timestamp, chapter: a.chapter, subject: a.subject })),
         lastRevisedByChapter,
         now,
-      );
+      ).filter((s) => (settings?.includeOutOfSyllabus ?? false) || isChapterInSyllabus(s.chapter));
       const recommendations = buildRecommendations({
         chapters: signals,
         flashcardsDue,

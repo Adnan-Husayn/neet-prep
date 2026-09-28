@@ -18,6 +18,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
   SelectContent,
@@ -28,11 +29,12 @@ import {
 
 const studySchema = z.object({
   dailyStudyMinutes: numberField({ min: 15, max: 960, label: 'Daily study goal' }),
-  dailyQuestionTarget: numberField({ min: 5, max: 1000, label: 'Daily question goal' }),
+  dailyQuestionTarget: numberField({ min: 1, max: 2000, label: 'Daily question goal' }),
   studyTimePreference: z.enum(['morning', 'afternoon', 'evening', 'night']),
   revisionDueDays: numberField({ min: 1, max: 90, label: 'Revision interval' }),
   flashcardsNewPerDay: numberField({ min: 0, max: 200, label: 'New flashcards' }),
   flashcardsMaxReviews: numberField({ min: 10, max: 1000, label: 'Max reviews' }),
+  includeOutOfSyllabus: z.boolean(),
 });
 
 const STUDY_TIME_LABELS: Record<StudyTimePreference, string> = {
@@ -57,6 +59,7 @@ export function StudySettings() {
       revisionDueDays: settings?.revisionDueDays ?? 14,
       flashcardsNewPerDay: settings?.flashcardsNewPerDay ?? 20,
       flashcardsMaxReviews: settings?.flashcardsMaxReviews ?? 100,
+      includeOutOfSyllabus: settings?.includeOutOfSyllabus ?? false,
     },
   });
 
@@ -162,6 +165,25 @@ export function StudySettings() {
                     <Input {...field} type="number" inputMode="numeric" min={10} max={1000}  onChange={numberInputOnChange(field.onChange)} />
                   </FormControl>
                   <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="includeOutOfSyllabus"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-start gap-3 space-y-0 sm:col-span-2">
+                  <FormControl>
+                    <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                  </FormControl>
+                  <div className="space-y-1">
+                    <FormLabel>Include out-of-syllabus content</FormLabel>
+                    <FormDescription>
+                      Chapters and topics removed from the NMC NEET-UG 2024 syllabus (e.g. Digestion and
+                      Absorption, Potentiometer) are shown with a badge but excluded from practice, mocks,
+                      weak topics, recommendations and syllabus progress. Turn this on to study them anyway.
+                    </FormDescription>
+                  </div>
                 </FormItem>
               )}
             />

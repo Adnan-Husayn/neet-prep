@@ -6,6 +6,7 @@ import { create } from 'zustand';
 import { db } from '@/db/database';
 import { NEET_PATTERN } from '@/lib/examPattern';
 import { scoreMock, selectMockQuestions, type MockSpec } from '@/lib/mockScoring';
+import { filterQuestionsBySyllabus } from '@/lib/syllabusFilter';
 import { applyMistakeOutcome } from '@/lib/mistakeOutcomes';
 import type { Difficulty, Question, Subject } from '@/types/content';
 import type { MockTest } from '@/types/mocks';
@@ -51,18 +52,21 @@ async function nextMockNumber(prefix: string): Promise<number> {
 
 /** Fetch only the questions needed for a spec (never the whole bank). */
 async function fetchPool(spec: MockSpec): Promise<Question[]> {
+  const settings = await db.settings.get('settings');
+  const includeOut = settings?.includeOutOfSyllabus ?? false;
+  const filter = (qs: Question[]) => filterQuestionsBySyllabus(qs, includeOut);
   if (spec.kind === 'full') {
     const per = await Promise.all(MOCK_SUBJECTS.map((s) => db.questions.where('subject').equals(s).toArray()));
-    return per.flat();
+    return filter(per.flat());
   }
   if (spec.kind === 'subject') {
-    return db.questions.where('subject').equals(spec.subject).toArray();
+    return filter(await db.questions.where('subject').equals(spec.subject).toArray());
   }
   if (spec.kind === 'chapter') {
-    return db.questions.where('[subject+chapter]').equals([spec.subject, spec.chapter]).toArray();
+    return filter(await db.questions.where('[subject+chapter]').equals([spec.subject, spec.chapter]).toArray());
   }
   const per = await Promise.all(spec.subjects.map((s) => db.questions.where('subject').equals(s).toArray()));
-  return per.flat();
+  return filter(per.flat());
 }
 
 export const useMocks = create<MocksState>()((set) => ({
@@ -75,8 +79,13 @@ export const useMocks = create<MocksState>()((set) => ({
   },
 
   async availability() {
+    const settings = await db.settings.get('settings');
+    const includeOut = settings?.includeOutOfSyllabus ?? false;
     const counts = await Promise.all(
-      MOCK_SUBJECTS.map(async (s) => ({ subject: s, count: await db.questions.where('subject').equals(s).count() })),
+      MOCK_SUBJECTS.map(async (s) => {
+        const qs = await db.questions.where('subject').equals(s).toArray();
+        return { subject: s, count: filterQuestionsBySyllabus(qs, includeOut).length };
+      }),
     );
     const perSubject = Object.fromEntries(counts.map((c) => [c.subject, c.count])) as Record<Subject, number>;
     const total = counts.reduce((a, c) => a + c.count, 0);
@@ -84,7 +93,10 @@ export const useMocks = create<MocksState>()((set) => ({
     // because this only runs on the setup screen.
     const chapters: { subject: Subject; chapter: string; count: number }[] = [];
     for (const s of MOCK_SUBJECTS) {
-      const qs = await db.questions.where('subject').equals(s).toArray();
+      const qs = filterQuestionsBySyllabus(
+        await db.questions.where('subject').equals(s).toArray(),
+        includeOut,
+      );
       const byChapter = new Map<string, number>();
       for (const q of qs) byChapter.set(q.chapter, (byChapter.get(q.chapter) ?? 0) + 1);
       for (const [chapter, count] of byChapter) chapters.push({ subject: s, chapter, count });

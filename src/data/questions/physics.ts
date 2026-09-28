@@ -195,15 +195,18 @@ ROWS.push(
     'Parallel combination',
   ],
   [
-    'phy-ce-07', 'Current Electricity', 'Current Electricity', 'Wheatstone bridge and potentiometer', 'medium',
+    'phy-ce-07', 'Current Electricity', 'Current Electricity', 'Wheatstone bridge', 'medium',
     'In a balanced Wheatstone bridge',
     ['No current flows through the galvanometer', 'Maximum current flows through the galvanometer', 'The battery is short-circuited', 'All four resistances are equal'], 0,
     'At balance (P/Q = R/S) the two midpoints are at the same potential, so no current flows through the galvanometer arm.',
     'Wheatstone bridge balance condition',
   ],
-  // verify: potentiometer was dropped from the NMC 2024 syllabus (meter bridge retained instead) — confirm before keeping.
+  // NMC NEET-UG 2024 removed the potentiometer (principle, comparing EMF of two
+  // cells, internal-resistance measurement) from Unit 12 Current Electricity.
+  // Kept for the question bank; excluded from practice/mocks by default via
+  // the topic's inCurrentSyllabus flag. Meter bridge is retained in-syllabus.
   [
-    'phy-ce-08', 'Current Electricity', 'Current Electricity', 'Wheatstone bridge and potentiometer', 'easy',
+    'phy-ce-08', 'Current Electricity', 'Current Electricity', 'Potentiometer', 'easy',
     'A potentiometer is preferred over a voltmeter for measuring the emf of a cell because it',
     ['Draws no current from the cell at null point', 'Can measure large currents', 'Increases the emf', 'Has a low resistance'], 0,
     'At the null point no current is drawn from the cell, so the true emf (not the terminal voltage) is measured.',

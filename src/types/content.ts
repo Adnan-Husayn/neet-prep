@@ -38,12 +38,27 @@ export interface Question {
 /** Syllabus hierarchy: Subject → Unit → Chapter → Topics (spec Section 6). */
 export interface SyllabusTopic {
   name: string;
+  /**
+   * False when the topic was removed from the current official NMC NEET-UG
+   * syllabus (reduced syllabus in effect from NEET 2024 onward). Out-of-syllabus
+   * topics are excluded from practice/mock pools, weak-topic detection,
+   * recommendations and syllabus progress by default (see `includeOutOfSyllabus`
+   * in settings). Set true with a `// verify` comment when unsure about NMC
+   * inclusion rather than guessing silently.
+   */
+  inCurrentSyllabus: boolean;
 }
 
 export interface SyllabusChapter {
   id: string;
   name: string;
-  topics: string[];
+  topics: SyllabusTopic[];
+  /**
+   * False when the whole chapter was removed from the current official NMC
+   * NEET-UG syllabus. See `SyllabusTopic.inCurrentSyllabus` for the default
+   * exclusion behaviour.
+   */
+  inCurrentSyllabus: boolean;
   /** Set true with a `// verify` comment when unsure about NMC inclusion. */
   verify?: boolean;
 }

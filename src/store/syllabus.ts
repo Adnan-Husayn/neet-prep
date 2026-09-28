@@ -16,6 +16,8 @@ export interface ChapterViewModel {
   status: ChapterStatus;
   /** True when a manual override is in effect. */
   overridden: boolean;
+  /** False for chapters removed from the current NMC NEET-UG syllabus. */
+  inCurrentSyllabus: boolean;
   counts: {
     questions: number;
     pyqs: number;
@@ -101,6 +103,7 @@ export const useSyllabus = create<SyllabusState>()((set, get) => ({
               lastRevisedAt,
               status: override ?? computeChapterStatus({ attempts: attemptsN, accuracy, lastRevisedAt }, now),
               overridden: override !== null,
+              inCurrentSyllabus: chapter.inCurrentSyllabus,
               counts: {
                 questions: questionCount.get(chapter.name) ?? 0,
                 pyqs: pyqCount.get(chapter.name) ?? 0,

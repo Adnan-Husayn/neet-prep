@@ -4,7 +4,9 @@ import { BookOpen, ChevronRight } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
+import { Badge } from '@/components/ui/badge';
 import { useSyllabus } from '@/store/syllabus';
+import { useSettings } from '@/store/settings';
 import ChapterStatusBadge from '@/components/syllabus/ChapterStatusBadge';
 import { SYLLABUS } from '@/data/syllabus';
 
@@ -16,13 +18,17 @@ export default function SyllabusPage() {
   const loaded = useSyllabus((s) => s.loaded);
   const chapters = useSyllabus((s) => s.chapters);
   const load = useSyllabus((s) => s.load);
+  const settingsLoaded = useSettings((s) => s.loaded);
+  const settings = useSettings((s) => s.settings);
+  const loadSettings = useSettings((s) => s.load);
 
   useEffect(() => {
     void load();
+    void loadSettings();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!loaded) {
+  if (!loaded || !settingsLoaded) {
     return (
       <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6" aria-label="Loading syllabus">
         <Skeleton className="h-9 w-48" />
@@ -36,18 +42,22 @@ export default function SyllabusPage() {
   }
 
   const byId = new Map(chapters.map((c) => [c.chapter.id, c]));
-  const mastered = chapters.filter((c) => c.status === 'mastered').length;
-  const started = chapters.filter((c) => c.status !== 'not-started').length;
+  // Out-of-syllabus chapters are excluded from syllabus progress by default;
+  // they still show below with a badge (re-includable in Settings → Study).
+  const includeOut = settings?.includeOutOfSyllabus ?? false;
+  const inScope = chapters.filter((c) => includeOut || c.inCurrentSyllabus);
+  const mastered = inScope.filter((c) => c.status === 'mastered').length;
+  const started = inScope.filter((c) => c.status !== 'not-started').length;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Syllabus</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {started} of {chapters.length} chapters started · {mastered} mastered
+          {started} of {inScope.length} chapters started · {mastered} mastered
         </p>
-        {chapters.length > 0 && (
-          <Progress value={(started / chapters.length) * 100} className="mt-3 max-w-md" aria-label="Chapters started" />
+        {inScope.length > 0 && (
+          <Progress value={(started / inScope.length) * 100} className="mt-3 max-w-md" aria-label="Chapters started" />
         )}
       </div>
 
@@ -71,6 +81,11 @@ export default function SyllabusPage() {
                       <div className="min-w-0">
                         <p className="font-semibold group-hover:underline">{ch.name}</p>
                         <p className="truncate text-xs text-muted-foreground">{unit.name}</p>
+                        {!ch.inCurrentSyllabus && (
+                          <Badge variant="warning" className="mt-1">
+                            Not in current syllabus
+                          </Badge>
+                        )}
                       </div>
                       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                     </div>

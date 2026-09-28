@@ -15,6 +15,7 @@ import {
   type SessionMode,
 } from '@/lib/questionEngine';
 import { detectWeakTopics } from '@/lib/weakTopics';
+import { filterQuestionsBySyllabus } from '@/lib/syllabusFilter';
 import { applyMistakeOutcome } from '@/lib/mistakeOutcomes';
 import { toLocalDateKey } from '@/lib/time';
 import type { AttemptMode } from '@/types/activity';
@@ -164,7 +165,12 @@ export const usePractice = create<PracticeState>()((set, get) => {
     emptyReason: null,
 
     startMode: async (mode) => {
-      const pool = await db.questions.filter((q) => !q.isPYQ).toArray();
+      const settings = await db.settings.get('settings');
+      const includeOut = settings?.includeOutOfSyllabus ?? false;
+      const pool = filterQuestionsBySyllabus(
+        await db.questions.filter((q) => !q.isPYQ).toArray(),
+        includeOut,
+      );
       let weakChapters: string[] | undefined;
       let mistakeQuestionIds: string[] | undefined;
       let bookmarkedQuestionIds: string[] | undefined;
@@ -179,7 +185,9 @@ export const usePractice = create<PracticeState>()((set, get) => {
           })
           .filter((a): a is NonNullable<typeof a> => a !== null);
         const pyqFreq = new Map<string, number>();
-        weakChapters = [...new Set(detectWeakTopics(withMeta, pyqFreq).map((w) => w.chapter))];
+        weakChapters = [
+          ...new Set(detectWeakTopics(withMeta, pyqFreq, new Date(), { includeOutOfSyllabus: includeOut }).map((w) => w.chapter)),
+        ];
       } else if (mode === 'mistake') {
         mistakeQuestionIds = (await db.mistakes.filter((m) => !m.resolved).toArray()).map((m) => m.questionId);
       } else if (mode === 'bookmarked') {
@@ -192,7 +200,11 @@ export const usePractice = create<PracticeState>()((set, get) => {
     },
 
     startCustom: async (filters) => {
-      const pool = await db.questions.filter((q) => !q.isPYQ).toArray();
+      const settings = await db.settings.get('settings');
+      const pool = filterQuestionsBySyllabus(
+        await db.questions.filter((q) => !q.isPYQ).toArray(),
+        settings?.includeOutOfSyllabus ?? false,
+      );
       return begin(buildSessionConfig({ mode: 'custom', pool, custom: filters }));
     },
 

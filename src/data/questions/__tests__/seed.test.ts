@@ -52,7 +52,7 @@ export function validateQuestions(questions: Question[]): string[] {
       if (chapter.subject !== q.subject)
         errors.push(`${tag}: chapter subject mismatch`);
       if (chapter.unit !== q.unit) errors.push(`${tag}: unit mismatch`);
-      if (!chapter.topics.includes(q.topic))
+      if (!chapter.topics.some((t) => t.name === q.topic))
         errors.push(`${tag}: topic "${q.topic}" not in chapter topics`);
     }
   }

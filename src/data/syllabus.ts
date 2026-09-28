@@ -4,9 +4,21 @@
  *
  * 3 chapters per subject (12 total) — enough to demo every feature.
  * Content lives in data files, never in components (spec Section 33).
+ *
+ * Out-of-syllabus marking: chapters/topics removed by the NMC 2024 revision
+ * carry `inCurrentSyllabus: false` and are excluded from practice/mock pools,
+ * weak-topic detection, recommendations and syllabus progress by default
+ * (re-includable via the Study setting "Include out-of-syllabus content").
+ * Where NMC inclusion is uncertain, a `// verify` comment is kept and the
+ * item stays in-syllabus rather than being silently dropped.
  */
 
-import type { SyllabusSubject } from '@/types/content';
+import type { SyllabusSubject, SyllabusTopic } from '@/types/content';
+
+/** Shorthand: every topic is in the current syllabus unless flagged otherwise. */
+function T(name: string, inCurrentSyllabus = true): SyllabusTopic {
+  return { name, inCurrentSyllabus };
+}
 
 export const SYLLABUS: SyllabusSubject[] = [
   {
@@ -18,11 +30,12 @@ export const SYLLABUS: SyllabusSubject[] = [
           {
             id: 'phy-laws-of-motion',
             name: 'Laws of Motion',
+            inCurrentSyllabus: true,
             topics: [
-              "Newton's laws of motion",
-              'Friction: static and kinetic',
-              'Dynamics of circular motion',
-              'Impulse and momentum',
+              T("Newton's laws of motion"),
+              T('Friction: static and kinetic'),
+              T('Dynamics of circular motion'),
+              T('Impulse and momentum'),
             ],
           },
         ],
@@ -33,12 +46,17 @@ export const SYLLABUS: SyllabusSubject[] = [
           {
             id: 'phy-current-electricity',
             name: 'Current Electricity',
+            inCurrentSyllabus: true,
             topics: [
-              'Electric current and drift velocity',
-              "Ohm's law, resistance and resistivity",
-              "Kirchhoff's laws",
-              // verify: potentiometer dropped from NMC 2024 syllabus (meter bridge retained) — confirm topic list.
-              'Wheatstone bridge and potentiometer',
+              T('Electric current and drift velocity'),
+              T("Ohm's law, resistance and resistivity"),
+              T("Kirchhoff's laws"),
+              T('Wheatstone bridge'),
+              // Removed from the NMC NEET-UG 2024 syllabus (Unit 12 Current
+              // Electricity deletions: potentiometer — principle and
+              // applications, comparing EMF of two cells, internal resistance
+              // measurement). Meter bridge is retained.
+              T('Potentiometer', false),
             ],
           },
         ],
@@ -49,11 +67,12 @@ export const SYLLABUS: SyllabusSubject[] = [
           {
             id: 'phy-ray-optics',
             name: 'Ray Optics and Optical Instruments',
+            inCurrentSyllabus: true,
             topics: [
-              'Reflection by mirrors',
-              'Refraction, lenses and prisms',
-              'Total internal reflection',
-              'Optical instruments: microscope and telescope',
+              T('Reflection by mirrors'),
+              T('Refraction, lenses and prisms'),
+              T('Total internal reflection'),
+              T('Optical instruments: microscope and telescope'),
             ],
           },
         ],
@@ -69,11 +88,12 @@ export const SYLLABUS: SyllabusSubject[] = [
           {
             id: 'che-chemical-bonding',
             name: 'Chemical Bonding and Molecular Structure',
+            inCurrentSyllabus: true,
             topics: [
-              'Ionic and covalent bonds',
-              'VSEPR theory and molecular shapes',
-              'Hybridisation',
-              'Molecular orbital theory and hydrogen bonding',
+              T('Ionic and covalent bonds'),
+              T('VSEPR theory and molecular shapes'),
+              T('Hybridisation'),
+              T('Molecular orbital theory and hydrogen bonding'),
             ],
           },
         ],
@@ -84,11 +104,12 @@ export const SYLLABUS: SyllabusSubject[] = [
           {
             id: 'che-chemical-kinetics',
             name: 'Chemical Kinetics',
+            inCurrentSyllabus: true,
             topics: [
-              'Rate of reaction and rate law',
-              'Order, molecularity and integrated rate equations',
-              'Arrhenius equation and activation energy',
-              'Catalysis',
+              T('Rate of reaction and rate law'),
+              T('Order, molecularity and integrated rate equations'),
+              T('Arrhenius equation and activation energy'),
+              T('Catalysis'),
             ],
           },
         ],
@@ -99,11 +120,12 @@ export const SYLLABUS: SyllabusSubject[] = [
           {
             id: 'che-coordination-compounds',
             name: 'Coordination Compounds',
+            inCurrentSyllabus: true,
             topics: [
-              'Nomenclature and isomerism',
-              'Bonding: valence bond and crystal field theory',
-              'Colour and magnetic properties',
-              'Importance and uses of coordination compounds',
+              T('Nomenclature and isomerism'),
+              T('Bonding: valence bond and crystal field theory'),
+              T('Colour and magnetic properties'),
+              T('Importance and uses of coordination compounds'),
             ],
           },
         ],
@@ -119,11 +141,12 @@ export const SYLLABUS: SyllabusSubject[] = [
           {
             id: 'bot-cell',
             name: 'Cell: The Unit of Life',
+            inCurrentSyllabus: true,
             topics: [
-              'Cell theory and types of cells',
-              'Cell organelles and their functions',
-              'Biomembranes: fluid mosaic model',
-              'Cell division: mitosis and meiosis',
+              T('Cell theory and types of cells'),
+              T('Cell organelles and their functions'),
+              T('Biomembranes: fluid mosaic model'),
+              T('Cell division: mitosis and meiosis'),
             ],
           },
         ],
@@ -134,11 +157,12 @@ export const SYLLABUS: SyllabusSubject[] = [
           {
             id: 'bot-photosynthesis',
             name: 'Photosynthesis in Higher Plants',
+            inCurrentSyllabus: true,
             topics: [
-              'Light reactions and photophosphorylation',
-              'Calvin cycle (C3 pathway)',
-              'C4 pathway and CAM plants',
-              'Factors affecting photosynthesis',
+              T('Light reactions and photophosphorylation'),
+              T('Calvin cycle (C3 pathway)'),
+              T('C4 pathway and CAM plants'),
+              T('Factors affecting photosynthesis'),
             ],
           },
         ],
@@ -149,11 +173,12 @@ export const SYLLABUS: SyllabusSubject[] = [
           {
             id: 'bot-sexual-reproduction',
             name: 'Sexual Reproduction in Flowering Plants',
+            inCurrentSyllabus: true,
             topics: [
-              'Flower structure and male gametophyte',
-              'Female gametophyte (embryo sac)',
-              'Pollination and fertilisation',
-              'Seed and fruit development',
+              T('Flower structure and male gametophyte'),
+              T('Female gametophyte (embryo sac)'),
+              T('Pollination and fertilisation'),
+              T('Seed and fruit development'),
             ],
           },
         ],
@@ -168,15 +193,18 @@ export const SYLLABUS: SyllabusSubject[] = [
         chapters: [
           {
             id: 'zoo-digestion',
-            // verify: Digestion and Absorption was removed from the reduced
-            // NMC NEET-UG syllabus (2024 onward). Kept for completeness per
-            // spec Section 6; questions still practise NCERT Class 11 biology.
+            // Removed from the NMC NEET-UG 2024 syllabus: "Digestion and
+            // Absorption" is a deleted chapter (Class 11 Zoology). Kept with
+            // its content flagged out-of-syllabus so existing data and the
+            // question bank stay intact; excluded from practice/mocks/weak
+            // topics/recommendations/progress by default.
             name: 'Digestion and Absorption',
+            inCurrentSyllabus: false,
             topics: [
-              'Alimentary canal and digestive glands',
-              'Digestion of carbohydrates, proteins and fats',
-              'Absorption and assimilation',
-              'Disorders of the digestive system',
+              T('Alimentary canal and digestive glands', false),
+              T('Digestion of carbohydrates, proteins and fats', false),
+              T('Absorption and assimilation', false),
+              T('Disorders of the digestive system', false),
             ],
           },
         ],
@@ -187,11 +215,12 @@ export const SYLLABUS: SyllabusSubject[] = [
           {
             id: 'zoo-human-reproduction',
             name: 'Human Reproduction',
+            inCurrentSyllabus: true,
             topics: [
-              'Male and female reproductive systems',
-              'Gametogenesis: spermatogenesis and oogenesis',
-              'Menstrual cycle',
-              'Fertilisation, pregnancy and parturition',
+              T('Male and female reproductive systems'),
+              T('Gametogenesis: spermatogenesis and oogenesis'),
+              T('Menstrual cycle'),
+              T('Fertilisation, pregnancy and parturition'),
             ],
           },
         ],
@@ -202,11 +231,12 @@ export const SYLLABUS: SyllabusSubject[] = [
           {
             id: 'zoo-evolution',
             name: 'Evolution',
+            inCurrentSyllabus: true,
             topics: [
-              'Theories of origin of life',
-              'Evidences of evolution',
-              'Darwinism and natural selection',
-              'Human evolution',
+              T('Theories of origin of life'),
+              T('Evidences of evolution'),
+              T('Darwinism and natural selection'),
+              T('Human evolution'),
             ],
           },
         ],
@@ -221,7 +251,9 @@ export interface ChapterRef {
   unit: string;
   chapterId: string;
   chapterName: string;
-  topics: string[];
+  /** True when the chapter is in the current NMC NEET-UG syllabus. */
+  inCurrentSyllabus: boolean;
+  topics: SyllabusTopic[];
 }
 
 export const CHAPTERS: ChapterRef[] = SYLLABUS.flatMap((s) =>
@@ -231,6 +263,7 @@ export const CHAPTERS: ChapterRef[] = SYLLABUS.flatMap((s) =>
       unit: u.name,
       chapterId: c.id,
       chapterName: c.name,
+      inCurrentSyllabus: c.inCurrentSyllabus,
       topics: c.topics,
     })),
   ),

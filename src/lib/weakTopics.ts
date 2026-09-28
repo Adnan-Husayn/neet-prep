@@ -9,6 +9,7 @@
  */
 
 import type { Attempt } from '@/types/activity';
+import { isChapterInSyllabus, isTopicInSyllabus } from './syllabusFilter';
 
 export interface WeakTopic {
   topic: string;
@@ -29,10 +30,16 @@ const RECENT_DAYS = 30;
 const MIN_ATTEMPTS = 10;
 const WEAK_THRESHOLD = 0.65;
 
+export interface DetectWeakTopicsOptions {
+  /** Re-include chapters/topics removed from the current NMC syllabus. */
+  includeOutOfSyllabus?: boolean;
+}
+
 export function detectWeakTopics(
   attempts: AttemptWithMeta[],
   pyqFrequencyByChapter: Map<string, number>,
   now: Date = new Date(),
+  opts: DetectWeakTopicsOptions = {},
 ): WeakTopic[] {
   const recentCutoff = now.getTime() - RECENT_DAYS * 86_400_000;
   const byTopic = new Map<
@@ -41,6 +48,12 @@ export function detectWeakTopics(
   >();
 
   for (const a of attempts) {
+    if (
+      !opts.includeOutOfSyllabus &&
+      (!isChapterInSyllabus(a.chapter) || !isTopicInSyllabus(a.chapter, a.topic))
+    ) {
+      continue;
+    }
     const key = `${a.subject}|||${a.chapter}|||${a.topic}`;
     let entry = byTopic.get(key);
     if (!entry) {

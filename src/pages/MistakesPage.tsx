@@ -14,8 +14,9 @@ import {
 } from '@/components/ui/select';
 import { db } from '@/db/database';
 import { MISTAKE_CATEGORIES, type Mistake, type MistakeCategory } from '@/types/notes';
+import { useFlashcards } from '@/store/flashcards';
 import { cn } from '@/lib/utils';
-import { BookOpenCheck, Target } from 'lucide-react';
+import { BookOpenCheck, Layers, Target } from 'lucide-react';
 import type { Question } from '@/types/content';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -33,6 +34,9 @@ export default function MistakesPage() {
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [chapterFilter, setChapterFilter] = useState<string>('all');
   const [selected, setSelected] = useState<Mistake | null>(null);
+  const loadDecks = useFlashcards((s) => s.load);
+  const decks = useFlashcards((s) => s.decks);
+  const createFromMistake = useFlashcards((s) => s.createFromMistake);
 
   useEffect(() => {
     void (async () => {
@@ -40,6 +44,8 @@ export default function MistakesPage() {
       setMistakes(ms.sort((a, b) => b.timestamp.localeCompare(a.timestamp)));
       setQuestions(new Map(qs.map((q) => [q.id, q])));
     })();
+    void loadDecks();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const chapters = useMemo(() => {
@@ -175,37 +181,16 @@ export default function MistakesPage() {
             </Card>
           ) : (
             <div className="space-y-2">
-              {filtered.map((m) => {
-                const q = questions.get(m.questionId);
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setSelected(m)}
-                    className={cn(
-                      'block w-full rounded-xl border bg-card p-4 text-left shadow-sm transition hover:shadow',
-                      'focus-visible:outline-2 focus-visible:outline-ring',
-                    )}
-                  >
-                    <p className="line-clamp-2 text-sm font-medium">{q?.question ?? 'Question unavailable'}</p>
-                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                      {q && <Badge variant="outline">{q.chapter}</Badge>}
-                      <Badge variant="secondary">
-                        {m.category ? MISTAKE_CATEGORIES.find((c) => c.value === m.category)?.label : 'Untagged'}
-                      </Badge>
-                      {m.resolved && <Badge className="bg-green-600">Resolved</Badge>}
-                      {!m.resolved && m.correctStreak > 0 && (
-                        <Badge variant="outline">1 of 2 correct days</Badge>
-                      )}
-                      <span className="text-muted-foreground">
-                        {m.selectedAnswer !== null && <>you picked {LETTERS[m.selectedAnswer]} · </>}
-                        answer {LETTERS[m.correctAnswer]}
-                      </span>
-                    </div>
-                    {m.note && <p className="mt-2 line-clamp-1 text-xs italic text-muted-foreground">“{m.note}”</p>}
-                  </button>
-                );
-              })}
+              {filtered.map((m) => (
+                <MistakeRow
+                  key={m.id}
+                  mistake={m}
+                  question={questions.get(m.questionId)}
+                  defaultDeckId={decks[0]?.id ?? null}
+                  onOpen={() => setSelected(m)}
+                  onCreateCard={createFromMistake}
+                />
+              ))}
             </div>
           )}
         </>
@@ -226,6 +211,68 @@ export default function MistakesPage() {
   );
 }
 
+function MistakeRow({ mistake: m, question: q, defaultDeckId, onOpen, onCreateCard }: {
+  mistake: Mistake;
+  question: Question | undefined;
+  defaultDeckId: string | null;
+  onOpen: () => void;
+  onCreateCard: (deckId: string, mistakeId: string) => Promise<string | null>;
+}) {
+  const [created, setCreated] = useState(false);
+
+  async function handleCreateCard() {
+    if (!defaultDeckId || created) return;
+    const id = await onCreateCard(defaultDeckId, m.id);
+    if (id) setCreated(true);
+  }
+
+  return (
+    <div
+      className={cn(
+        'rounded-xl border bg-card shadow-sm transition hover:shadow',
+        'focus-within:outline-2 focus-within:outline-ring',
+      )}
+    >
+      <button
+        type="button"
+        onClick={onOpen}
+        className="block w-full p-4 pb-2 text-left focus-visible:outline-none"
+      >
+        <p className="line-clamp-2 text-sm font-medium">{q?.question ?? 'Question unavailable'}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+          {q && <Badge variant="outline">{q.chapter}</Badge>}
+          <Badge variant="secondary">
+            {m.category ? MISTAKE_CATEGORIES.find((c) => c.value === m.category)?.label : 'Untagged'}
+          </Badge>
+          {m.resolved && <Badge className="bg-green-600">Resolved</Badge>}
+          {!m.resolved && m.correctStreak > 0 && (
+            <Badge variant="outline">1 of 2 correct days</Badge>
+          )}
+          <span className="text-muted-foreground">
+            {m.selectedAnswer !== null && <>you picked {LETTERS[m.selectedAnswer]} · </>}
+            answer {LETTERS[m.correctAnswer]}
+          </span>
+        </div>
+        {m.note && <p className="mt-2 line-clamp-1 text-xs italic text-muted-foreground">“{m.note}”</p>}
+      </button>
+      <div className="flex justify-end px-3 pb-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => void handleCreateCard()}
+          disabled={!defaultDeckId || created}
+          title={defaultDeckId ? 'Create a flashcard from this mistake' : 'No flashcard decks yet'}
+          aria-label={created ? 'Flashcard created' : 'Create flashcard from this mistake'}
+        >
+          <Layers className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+          {created ? 'Flashcard created' : 'Create flashcard'}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function MistakeDetailDialog({ mistake, question, onClose, onSaved, onPractice }: {
   mistake: Mistake | null;
   question: Question | undefined;
@@ -235,13 +282,26 @@ function MistakeDetailDialog({ mistake, question, onClose, onSaved, onPractice }
 }) {
   const [category, setCategory] = useState<string>('');
   const [note, setNote] = useState('');
+  const decks = useFlashcards((s) => s.decks);
+  const createFromMistake = useFlashcards((s) => s.createFromMistake);
+  const [deckId, setDeckId] = useState('');
+  const [cardCreated, setCardCreated] = useState(false);
 
   useEffect(() => {
     if (mistake) {
       setCategory(mistake.category ?? '');
       setNote(mistake.note ?? '');
+      setCardCreated(false);
+      setDeckId((d) => d || decks[0]?.id || '');
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mistake]);
+
+  async function createCard() {
+    if (!mistake || !deckId || cardCreated) return;
+    const id = await createFromMistake(deckId, mistake.id);
+    if (id) setCardCreated(true);
+  }
 
   async function save() {
     if (!mistake) return;
@@ -311,6 +371,35 @@ function MistakeDetailDialog({ mistake, question, onClose, onSaved, onPractice }
                   : 'One more correct answer on a different day resolves this.'}
               </p>
             )}
+            <div className="space-y-1.5 rounded-lg border p-3">
+              <Label>Create flashcard</Label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Select value={deckId} onValueChange={(v) => setDeckId(v ?? '')}>
+                  <SelectTrigger className="sm:max-w-56" aria-label="Flashcard deck">
+                    <SelectValue placeholder={decks.length === 0 ? 'No decks yet' : 'Pick a deck'} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {decks.map((d) => (
+                      <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void createCard()}
+                  disabled={!deckId || cardCreated}
+                >
+                  <Layers className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                  {cardCreated ? 'Created' : 'Create flashcard'}
+                </Button>
+              </div>
+              {cardCreated && (
+                <p role="status" className="text-xs text-muted-foreground">
+                  Saved to “{decks.find((d) => d.id === deckId)?.name ?? 'deck'}”. Review it in Flashcards.
+                </p>
+              )}
+            </div>
           </div>
         )}
         <DialogFooter className="gap-2">

@@ -47,22 +47,22 @@ export default function Player() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealed, index]);
 
-  // Keyboard shortcuts: 1–4 / A–D select, Enter submit/next, B bookmark.
+  // Keyboard shortcuts: 1–4 / A–D select, Enter submit/next, S bookmark.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const t = e.target as HTMLElement;
       if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable) return;
       if (document.querySelector('[role="dialog"]')) return;
       const k = e.key.toLowerCase();
-      if (k === 'b') {
-        // Bookmark shortcut (not option B).
+      if (k === 's') {
+        // Bookmark shortcut (S for "save").
         e.preventDefault();
         const q = questions[index];
         if (q) void toggleBookmark(q.id);
         return;
       }
-      if (['1', '2', '3', '4', 'a', 'c', 'd'].includes(k)) {
-        const map: Record<string, number> = { '1': 0, '2': 1, '3': 2, '4': 3, a: 0, c: 2, d: 3 };
+      if (['1', '2', '3', '4', 'a', 'b', 'c', 'd'].includes(k)) {
+        const map: Record<string, number> = { '1': 0, '2': 1, '3': 2, '4': 3, a: 0, b: 1, c: 2, d: 3 };
         const opt = map[k];
         if (opt !== undefined && !revealed) {
           e.preventDefault();

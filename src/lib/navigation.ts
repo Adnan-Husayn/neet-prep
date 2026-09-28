@@ -75,7 +75,7 @@ export const NAV_ITEMS: NavItem[] = [
     planned: [
       'Filters: subject, chapter, topic, difficulty, attempted, bookmarked…',
       'Immediate-feedback practice and exam-style no-feedback modes',
-      'Keyboard shortcuts: 1–4/A–D select, Enter submit, B bookmark',
+      'Keyboard shortcuts: 1–4/A–D select, Enter submit, S bookmark',
       'Every attempt recorded with timing and mode',
     ],
     bottomNav: true,

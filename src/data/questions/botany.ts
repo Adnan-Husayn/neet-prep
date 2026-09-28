@@ -195,10 +195,10 @@ ROWS.push(
   // verify: photorespiration appears cut from the rationalized NCERT — confirm against NMC 2024 syllabus before keeping.
   [
     'bot-phs-08', 'Plant Physiology', 'Photosynthesis in Higher Plants', 'Calvin cycle (C3 pathway)', 'medium',
-    'Photorespiration is a process involving',
-    ['Chloroplast, peroxisome and mitochondrion', 'Chloroplast only', 'Mitochondrion only', 'Peroxisome only'], 0,
-    'The C2 oxidative cycle shuttles glycolate through all three organelles.',
-    'Organelles in photorespiration',
+    'The first stable product of CO₂ fixation in the Calvin cycle is',
+    ['3-phosphoglycerate (3-PGA)', 'Phosphoenolpyruvate (PEP)', 'Oxaloacetate (OAA)', 'Malate'], 0,
+    'Carboxylation of RuBP by RuBisCO yields two molecules of 3-PGA, the first stable product identified by Calvin.',
+    'First stable product of the Calvin cycle',
   ],
   [
     'bot-phs-09', 'Plant Physiology', 'Photosynthesis in Higher Plants', 'Factors affecting photosynthesis', 'easy',

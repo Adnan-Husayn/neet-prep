@@ -134,8 +134,9 @@ export default function ModePicker({ onCustom }: { onCustom: () => void }) {
       )}
 
       <p className="mt-6 text-xs text-muted-foreground">
-        Shortcuts during a session: <kbd className="rounded border px-1">1</kbd>–<kbd className="rounded border px-1">4</kbd> answer,{' '}
-        <kbd className="rounded border px-1">Enter</kbd> submit / next, <kbd className="rounded border px-1">B</kbd> bookmark.
+        Shortcuts during a session: <kbd className="rounded border px-1">1</kbd>–<kbd className="rounded border px-1">4</kbd> or{' '}
+        <kbd className="rounded border px-1">A</kbd>–<kbd className="rounded border px-1">D</kbd> answer,{' '}
+        <kbd className="rounded border px-1">Enter</kbd> submit / next, <kbd className="rounded border px-1">S</kbd> bookmark.
       </p>
     </div>
   );

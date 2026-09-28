@@ -46,3 +46,16 @@ outside 0–3, unknown subject/difficulty, or a duplicate `id`.
 Only import questions you have the right to use. Imported PYQs are displayed
 with their **exam and year shown prominently**, and they are always kept
 separate from the app's built-in Practice Questions in filters and analytics.
+
+## Test data (for developers, not for studying)
+
+These two files exist only to exercise the importer. They are **test data** —
+deliberately fake, never shown to students, and not part of the app:
+
+- `test-valid.json` — 5 clearly fake placeholder entries (unicorns, Martian
+  cats, fictional compounds) that are all *valid* rows and import cleanly.
+  Paste this into the importer to verify a successful import end to end.
+- `test-invalid.json` — 8 rows with deliberate errors (missing id,
+  `correctAnswer` out of range, 3 options instead of 4, unknown subject,
+  year as a string, missing explanation, a duplicated id) to verify the
+  row-level error reporting and duplicate skipping.

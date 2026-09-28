@@ -6,24 +6,20 @@
  * can add new rows without touching user data.
  */
 import { db } from '@/db/database';
-import { SEED_QUESTIONS } from '@/data/questions';
-import { FLASHCARDS } from '@/data/flashcards';
-import { REVISION_SHEETS } from '@/data/revisionSheets';
-import { DIAGRAMS } from '@/data/diagrams';
 import { CHAPTERS } from '@/data/syllabus';
-import type { Deck, Subject } from '@/types/content';
+import type { Deck, Flashcard, Subject } from '@/types/content';
 
 export const SEED_VERSION = 1;
 
 /** One deck per chapter, derived from the syllabus (structural, not content). */
-function buildDecks(): Deck[] {
+function buildDecks(flashcards: Flashcard[]): Deck[] {
   return CHAPTERS.map((c) => ({
     id: `deck-${c.chapterId}`,
     name: c.chapterName,
     subject: c.subject as Subject,
     chapter: c.chapterName,
     description: `Flashcards for ${c.chapterName}`,
-    cardIds: FLASHCARDS.filter((f) => f.deckId === `deck-${c.chapterId}`).map((f) => f.id),
+    cardIds: flashcards.filter((f) => f.deckId === `deck-${c.chapterId}`).map((f) => f.id),
     isDefault: true,
     createdAt: new Date().toISOString(),
   }));
@@ -34,13 +30,23 @@ export async function seedDatabase(): Promise<{ seeded: boolean; version: number
   const doneVersion = settings?.seedVersion ?? 0;
   if (doneVersion >= SEED_VERSION) return { seeded: false, version: doneVersion };
 
+  // Seed content is lazy-loaded (dynamic import) so it ships in its own
+  // chunk instead of being bundled into the main app chunk. It only loads
+  // on first launch when seeding actually runs.
+  const [{ SEED_QUESTIONS }, { FLASHCARDS }, { REVISION_SHEETS }, { DIAGRAMS }] = await Promise.all([
+    import('@/data/questions'),
+    import('@/data/flashcards'),
+    import('@/data/revisionSheets'),
+    import('@/data/diagrams'),
+  ]);
+
   await db.transaction(
     'rw',
     [db.questions, db.flashcards, db.decks, db.revisionSheets, db.diagrams, db.settings],
     async () => {
       await db.questions.bulkPut(SEED_QUESTIONS);
       await db.flashcards.bulkPut(FLASHCARDS);
-      await db.decks.bulkPut(buildDecks());
+      await db.decks.bulkPut(buildDecks(FLASHCARDS));
       await db.revisionSheets.bulkPut(REVISION_SHEETS);
       await db.diagrams.bulkPut(DIAGRAMS);
       const current = await db.settings.get('settings');

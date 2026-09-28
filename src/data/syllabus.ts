@@ -168,6 +168,9 @@ export const SYLLABUS: SyllabusSubject[] = [
         chapters: [
           {
             id: 'zoo-digestion',
+            // verify: Digestion and Absorption was removed from the reduced
+            // NMC NEET-UG syllabus (2024 onward). Kept for completeness per
+            // spec Section 6; questions still practise NCERT Class 11 biology.
             name: 'Digestion and Absorption',
             topics: [
               'Alimentary canal and digestive glands',

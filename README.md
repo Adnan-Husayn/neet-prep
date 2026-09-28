@@ -1,55 +1,221 @@
 # NEET Prep — Personal Command Center
 
-A polished, local-first, offline-ready NEET-UG preparation operating system for a
-single student. No backend, no accounts server, no tracking — everything lives in
-IndexedDB on the device.
+A local-first, offline-ready NEET-UG preparation app for one student.
+Study → Practice → Revise → Test → Analyze → Improve → Repeat.
 
-Built per the 16-phase plan in `PROGRESS.md`. **Current phase: 1** (project setup,
-design system, routing, layout, PWA).
+There is no backend and no account server. Everything (attempts, mocks,
+flashcards, notes, stats) lives in the browser's IndexedDB on the device.
+The build is a static site that installs as a PWA and works offline.
 
-## Stack
+**Features:** syllabus tracker, question engine (8 practice modes), PYQ Vault
+(import only), NTA-style mocks (+4 / −1 / 0, 180 Qs, 720 marks), SM-2
+flashcards, revision, diagrams, mistake book, notes, analytics, streaks with a
+weekly freeze, achievements, planner, focus timer, calendar, recommendations,
+global search / command palette, and ZIP/JSON backups.
 
-- React 18 + TypeScript (strict) + Vite
-- Tailwind CSS v4 + shadcn-style UI primitives + Lucide icons
-- Zustand (tiny UI prefs only) · Dexie/IndexedDB (all domain data, from Phase 3)
-- Recharts · Framer Motion · vite-plugin-pwa · Vitest
+## Running locally
 
-## Development
+Requires **Node 22+** (pinned in `.nvmrc`).
 
 ```bash
 npm install
-npm run dev        # local dev server
-npm run typecheck  # strict tsc
-npm test           # vitest, unit tests for src/lib
-npm run build      # typecheck + production build (static output in dist/)
+npm run dev          # http://localhost:5173
 ```
 
-The build output is a static site — deploy `dist/` to Netlify, Vercel or GitHub
-Pages as-is. Hash-based routing is used deliberately so no server rewrites are needed.
+Other commands:
+
+```bash
+npx tsc -b           # strict typecheck
+npx vitest run       # unit + integration tests (fake IndexedDB)
+npm run build        # production build + service worker → dist/
+npm run preview      # serve the production build (http://localhost:4173)
+
+npx playwright install chromium          # once
+npx playwright test                      # E2E against the dev server
+E2E_SERVER=preview npx playwright test   # E2E against the production build
+```
+
+### First login
+
+On first launch the app seeds a single local user, username `abdulrehman`.
+The default password is defined in `src/store/auth.ts`; change it after first
+login under **Settings → Account**. The password is stored as a salted SHA-256
+hash and is never exported. It is a privacy lock for a shared device, not real
+security — anyone with the device's browser profile can read IndexedDB.
+
+## Environment variables
+
+None are required. The app has no API keys or secrets.
+
+`.env.example` contains `VITE_GOOGLE_CLIENT_ID=`, a leftover placeholder from
+a Google Drive backup plan that was dropped in favour of ZIP backups. It is
+unused and can be left empty. Never commit a real `.env` (it is gitignored).
+
+## Deploying to Cloudflare Pages
+
+1. Push the repo to GitHub.
+2. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git**,
+   pick the repo.
+3. Build settings:
+   - Framework preset: **None** (or Vite)
+   - Build command: `npm run build`
+   - Build output directory: `dist`
+   - Node version comes from `.nvmrc` (22). If needed, also set the
+     environment variable `NODE_VERSION=22`.
+4. Deploy. Every push to the main branch redeploys; other branches get preview URLs.
+
+What the repo already handles:
+
+- `public/_headers` → `sw.js`, `index.html` and `manifest.webmanifest` are
+  served with `Cache-Control: no-cache` (so each visit checks for a new
+  deploy), the manifest gets `Content-Type: application/manifest+json`, and
+  content-hashed files under `/assets/` are cached for a year.
+- Routing uses `HashRouter`, so no SPA rewrite rules are needed.
+- **Updates:** a new deploy never replaces the running app silently. The app
+  shows a small "New version available" banner; the new version loads only
+  when you click **Reload** (so a mock in progress is never interrupted). The
+  app also checks for updates hourly and when it returns to the foreground.
+
+To check headers after deploying:
+
+```bash
+curl -sI https://<your-project>.pages.dev/sw.js
+```
+
+Expect `Cache-Control: no-cache`.
+
+### Alternative: Vercel
+
+Import the repo in Vercel with build command `npm run build` and output
+directory `dist`. Vercel ignores `_headers`, so add a `vercel.json`:
+
+```json
+{
+  "headers": [
+    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    {
+      "source": "/manifest.webmanifest",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" },
+        { "key": "Content-Type", "value": "application/manifest+json" }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    }
+  ]
+}
+```
+
+## Installing as an app (PWA)
+
+Open the deployed URL once while online, then:
+
+- **Android (Chrome):** menu ⋮ → **Install app** (or "Add to Home screen").
+- **iPhone / iPad (Safari):** Share → **Add to Home Screen**.
+- **Desktop (Chrome / Edge):** the install icon in the address bar, or
+  menu → **Install NEET Prep**.
+
+After the first visit the whole app works offline. Data stays on that device
+and browser; an installed app and the browser tab on the same device share it,
+but a phone and a laptop do not (use backups to move data).
+
+## Backups
+
+Everything lives in IndexedDB on one device, so back up regularly.
+
+**Settings → Data:**
+
+- **Export backup (.zip)** downloads `neet-prep-backup-YYYY-MM-DD.zip`,
+  containing a single `backup.json` with every study table (attempts, mocks,
+  flashcards, notes, planner, stats, settings…). The login table is never included.
+- **Export as JSON** downloads the same data as a plain `.json` file.
+- **Choose backup file** accepts `.zip` or `.json` (detected by content). The
+  file is validated before anything changes; older backup versions are
+  migrated automatically. Choose:
+  - **Replace everything** (recommended): wipe current data, then restore.
+  - **Merge**: add the backup's records alongside current data.
+
+  After import, daily stats, heatmap and streak are rebuilt from the raw
+  records, then the app reloads.
+- **Reset all data** permanently erases study data on this device (login is
+  kept). Export first; there is no undo.
+
+To move to a new device: export on the old one, copy the file over (Drive,
+email, USB…), install the app on the new one, and import.
+
+Tip: clearing the browser's site data or uninstalling the browser deletes
+IndexedDB. Keep recent backups somewhere else.
+
+## Importing PYQs (question JSON format)
+
+The PYQ Vault ships **empty by design**. The app never generates or recalls
+official NEET questions. Import questions you have the right to use via
+**PYQ Vault → Import** (paste JSON or upload a `.json` file).
+
+The file is a JSON **array** of rows:
+
+```json
+[
+  {
+    "id": "pyq-2024-phy-001",
+    "exam": "NEET-UG",
+    "year": 2024,
+    "subject": "physics",
+    "unit": "Laws of Motion",
+    "chapter": "Laws of Motion",
+    "topic": "Friction: static and kinetic",
+    "question": "Question text goes here.",
+    "options": ["Option A", "Option B", "Option C", "Option D"],
+    "correctAnswer": 1,
+    "explanation": "Why option B is correct.",
+    "difficulty": "medium",
+    "concept": "Limiting friction"
+  }
+]
+```
+
+| Field | Rules |
+|---|---|
+| `id` | Unique string. Rows with an existing id are skipped as duplicates. |
+| `exam`, `year` | e.g. `"NEET-UG"`, `2024` (a number). Shown on every PYQ. |
+| `subject` | `physics` \| `chemistry` \| `botany` \| `zoology` |
+| `unit`, `chapter`, `topic` | Non-empty strings. |
+| `question`, `explanation` | Non-empty strings. |
+| `options` | Exactly 4 non-empty strings. |
+| `correctAnswer` | Index `0`–`3`. |
+| `difficulty` | `easy` \| `medium` \| `hard` |
+| `concept` | Optional. |
+| `sample` | Optional. Rows with `"sample": true` are never imported. |
+
+Every row is validated and errors are reported per row before anything is
+imported. See `data/pyq/README.md` and `data/pyq/template.json`.
+`data/pyq/test-valid.json` / `test-invalid.json` are developer fixtures, not study material.
 
 ## Project structure
 
 ```
 src/
-├── components/        # ui/ (shadcn-style primitives), layout/, ComingSoon
-├── pages/             # one lazy-loaded page per section
-├── layouts/           # (Phase 2+ as needed)
-├── features/          # (Phase 4+ per-section modules)
-├── data/              # seed content JSON/TS (Phase 3+)
-├── store/             # zustand stores (UI prefs only)
-├── db/                # Dexie schema (Phase 3)
-├── hooks/
-├── lib/               # pure logic: scoring, streaks, SRS, recommendations…
-├── utils/
-└── types/             # entity interfaces (Phase 3)
+├── components/   # UI by area (ui/ primitives, dashboard/, settings/, pwa/, …)
+├── pages/        # one lazy-loaded page per section
+├── lib/          # pure, tested logic: scoring, streaks, SRS, aggregates, backup, search
+├── store/        # Zustand stores
+├── db/           # Dexie schema (versioned upgrades, never break existing data)
+├── data/         # seed content, lazy-loaded
+└── types/
+data/pyq/         # PYQ import guide, template, developer fixtures
+e2e/              # Playwright specs
+public/_headers   # Cloudflare Pages headers
 ```
 
-## Conventions
+All activity goes through the shared write path in `src/lib/aggregates.ts` so
+daily stats, the heatmap and streaks stay in sync; `rebuildAggregates()`
+recomputes them from raw records.
 
-- Core logic lives in `src/lib/` as pure, tested functions — never inside components.
-- Content lives in `src/data/`, never inside components.
-- localStorage is only for tiny preferences (theme). Everything else → IndexedDB.
-- Sections from future phases show a **“Coming in Phase N”** card, never fake UI.
-- Design tokens in `src/index.css` (`:root` / `.dark`); accent changes override
-  `--primary`/`--ring`. State colors are semantic: green correct/strong,
-  red incorrect/weak, yellow review, blue info, purple flashcards.
+## Stack
+
+React 18 + TypeScript (strict) + Vite · Tailwind CSS v4 + shadcn/ui · Zustand ·
+Dexie (IndexedDB) · Recharts · Framer Motion · react-hook-form + zod · MiniSearch ·
+fflate · vite-plugin-pwa · Vitest · Playwright

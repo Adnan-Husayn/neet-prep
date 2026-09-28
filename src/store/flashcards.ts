@@ -5,6 +5,7 @@
 import { create } from 'zustand';
 import { db } from '@/db/database';
 import { buildQueue, deckCounts, gradeCard, isDue, type SrsRating, type StudyQueue } from '@/lib/srs';
+import { recordFlashcardsAggregate } from '@/lib/aggregates';
 import { defaultSettings } from '@/lib/onboarding';
 import { toLocalDateKey } from '@/lib/time';
 import type { Deck, Flashcard, Subject } from '@/types/content';
@@ -71,6 +72,7 @@ export const useFlashcards = create<FlashcardsState>()((set, get) => ({
       ...update,
       lastReviewedAt: now.toISOString(),
     });
+    await recordFlashcardsAggregate(1, now.toISOString());
     await refresh(set);
   },
 

@@ -8,6 +8,7 @@ import { daysBetween, toLocalDateKey } from './time';
 
 export type RecommendationKind =
   | 'chapter-practice'
+  | 'chapter-pyq'
   | 'revision-due'
   | 'flashcards'
   | 'mock'
@@ -101,6 +102,26 @@ export function buildRecommendations(input: RecommendationInput): Recommendation
         priority: 'low',
         actionLabel: 'Timed practice',
         link: { kind: 'practice', chapter: ch.chapter, subject: ch.subject },
+        chapter: ch.chapter,
+        subject: ch.subject,
+        suggestedMinutes: 30,
+      });
+    }
+
+    // PYQ consolidation step: after practice (and revision when weak),
+    // previous-year questions lock the chapter in (spec Section 26 ladders).
+    if (ch.accuracy < 0.8) {
+      recs.push({
+        id: `rec-pyq-${ch.chapter}`,
+        kind: 'chapter-pyq',
+        title: `PYQs: ${ch.chapter}`,
+        reason:
+          ch.accuracy < 0.6
+            ? 'Lock in the rebuild with previous-year questions'
+            : 'Turn practice into exam-ready accuracy',
+        priority: ch.accuracy < 0.6 ? 'medium' : 'low',
+        actionLabel: 'Solve PYQs',
+        link: { kind: 'pyq', chapter: ch.chapter, subject: ch.subject },
         chapter: ch.chapter,
         subject: ch.subject,
         suggestedMinutes: 30,

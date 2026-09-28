@@ -8,6 +8,7 @@ import { NEET_PATTERN } from '@/lib/examPattern';
 import { scoreMock, selectMockQuestions, type MockSpec } from '@/lib/mockScoring';
 import { filterQuestionsBySyllabus } from '@/lib/syllabusFilter';
 import { applyMistakeOutcome } from '@/lib/mistakeOutcomes';
+import { recordAttemptAggregate, recordMockAggregate } from '@/lib/aggregates';
 import type { Difficulty, Question, Subject } from '@/types/content';
 import type { MockTest } from '@/types/mocks';
 
@@ -178,8 +179,10 @@ export const useMocks = create<MocksState>()((set) => ({
         mockId: id,
         timestamp: nowIso,
       });
+      await recordAttemptAggregate(correct, nowIso);
       await applyMistakeOutcome(q.id, correct, sel, q.correctAnswer, 'mock');
     }
+    await recordMockAggregate(nowIso);
 
     const updated: MockTest = { ...mock, status: 'completed', result };
     await db.mocks.put(updated);

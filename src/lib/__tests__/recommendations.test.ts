@@ -88,6 +88,22 @@ describe('buildRecommendations', () => {
     });
     expect(recs[0]?.priority).toBe('high');
   });
+
+  it('adds a PYQ consolidation step for chapters below 80% accuracy', () => {
+    const recs = buildRecommendations({
+      ...base,
+      chapters: [
+        { chapter: 'Weak', subject: 'physics', attempts: 32, accuracy: 0.54, lastRevisedAt: new Date().toISOString() },
+        { chapter: 'Strong', subject: 'botany', attempts: 40, accuracy: 0.92, lastRevisedAt: new Date().toISOString() },
+      ],
+    });
+    const pyq = recs.filter((r) => r.kind === 'chapter-pyq');
+    expect(pyq).toHaveLength(1);
+    expect(pyq[0]?.link.kind).toBe('pyq');
+    expect(pyq[0]?.chapter).toBe('Weak');
+    // The 92% chapter gets a mastery rec but no PYQ step.
+    expect(recs.some((r) => r.kind === 'chapter-pyq' && r.chapter === 'Strong')).toBe(false);
+  });
 });
 
 describe('recommendationsToTasks', () => {

@@ -7,6 +7,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { db } from '@/db/database';
 import { MODE_LABEL, MODE_MINUTES, pickCheckQuestions, sectionsForMode } from '@/lib/revision';
+import { recordRevisionAggregate, recordStudyAggregate } from '@/lib/aggregates';
 import { cn } from '@/lib/utils';
 import { ArrowLeft, CheckCircle2, Clock } from 'lucide-react';
 import type { Question, RevisionSheet } from '@/types/content';
@@ -43,14 +44,18 @@ export default function RevisionSession() {
   const logRevision = useCallback(async () => {
     if (!sheet || logged || startTime === null) return;
     setLogged(true);
+    const timestamp = new Date().toISOString();
+    const durationSec = Math.max(1, Math.round((Date.now() - startTime) / 1000));
     await db.revisionLogs.add({
       id: crypto.randomUUID(),
       subject: sheet.subject,
       chapter: sheet.chapter,
       mode,
-      timestamp: new Date().toISOString(),
-      durationSec: Math.max(1, Math.round((Date.now() - startTime) / 1000)),
+      timestamp,
+      durationSec,
     });
+    await recordRevisionAggregate(timestamp);
+    await recordStudyAggregate(durationSec, timestamp);
   }, [sheet, logged, startTime, mode]);
 
   async function start() {

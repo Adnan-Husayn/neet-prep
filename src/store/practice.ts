@@ -81,6 +81,8 @@ function freshSelection(n: number): Array<number | null> {
   return Array.from({ length: n }, () => null);
 }
 
+import { recordAttemptAggregate } from '@/lib/aggregates';
+
 async function recordAttempt(
   question: Question,
   selectedAnswer: number | null,
@@ -88,6 +90,7 @@ async function recordAttempt(
   mode: AttemptMode,
 ): Promise<void> {
   const correct = selectedAnswer !== null && selectedAnswer === question.correctAnswer;
+  const timestamp = new Date().toISOString();
   await db.attempts.add({
     id: crypto.randomUUID(),
     questionId: question.id,
@@ -95,8 +98,9 @@ async function recordAttempt(
     correct,
     timeSpentSec: Math.max(0, Math.round(timeSpentSec)),
     mode,
-    timestamp: new Date().toISOString(),
+    timestamp,
   });
+  await recordAttemptAggregate(correct, timestamp);
   await applyMistakeOutcome(question.id, correct, selectedAnswer, question.correctAnswer, 'practice');
 }
 

@@ -28,4 +28,9 @@ export interface AppSettings {
   flashcardsNewPerDay: number;
   flashcardsMaxReviews: number;
   updatedAt: string;
+  /**
+   * Content seed version applied (spec Section 33). Optional so existing
+   * Phase 2 settings rows stay valid; the seeder fills it in.
+   */
+  seedVersion?: number;
 }

@@ -1,0 +1,155 @@
+/**
+ * Core content types (spec Section 32).
+ * Content lives in data files under src/data/ — never inside components.
+ */
+
+export type Subject = 'physics' | 'chemistry' | 'botany' | 'zoology';
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
+export const SUBJECTS: Subject[] = ['physics', 'chemistry', 'botany', 'zoology'];
+
+export const SUBJECT_LABELS: Record<Subject, string> = {
+  physics: 'Physics',
+  chemistry: 'Chemistry',
+  botany: 'Botany',
+  zoology: 'Zoology',
+};
+
+export interface Question {
+  id: string;
+  subject: Subject;
+  unit: string;
+  chapter: string;
+  topic: string;
+  question: string;
+  options: [string, string, string, string];
+  correctAnswer: 0 | 1 | 2 | 3;
+  explanation: string;
+  concept?: string;
+  difficulty: Difficulty;
+  /** e.g. "Practice Question" or "NEET 2024" */
+  source: string;
+  isPYQ: boolean;
+  /** required when isPYQ is true */
+  year?: number;
+  imageUrl?: string;
+}
+
+/** Syllabus hierarchy: Subject → Unit → Chapter → Topics (spec Section 6). */
+export interface SyllabusTopic {
+  name: string;
+}
+
+export interface SyllabusChapter {
+  id: string;
+  name: string;
+  topics: string[];
+  /** Set true with a `// verify` comment when unsure about NMC inclusion. */
+  verify?: boolean;
+}
+
+export interface SyllabusUnit {
+  name: string;
+  chapters: SyllabusChapter[];
+}
+
+export interface SyllabusSubject {
+  subject: Subject;
+  units: SyllabusUnit[];
+}
+
+export type ChapterStatus = 'not-started' | 'learning' | 'revising' | 'strong' | 'mastered';
+
+/** Manual override of the computed chapter status (spec Section 6). */
+export interface ChapterStatusOverride {
+  chapterId: string;
+  status: ChapterStatus;
+  updatedAt: string;
+}
+
+export interface Flashcard {
+  id: string;
+  deckId: string;
+  front: string;
+  back: string;
+  subject?: Subject;
+  chapter?: string;
+  topic?: string;
+  /** SM-2 state (spec Section 13). */
+  easeFactor: number;
+  intervalDays: number;
+  repetitions: number;
+  /** ISO date (YYYY-MM-DD) when the card is next due. */
+  dueDate: string;
+  status: 'new' | 'learning' | 'review' | 'mastered';
+  lastReviewedAt: string | null;
+}
+
+export interface Deck {
+  id: string;
+  name: string;
+  description: string;
+  subject?: Subject;
+  chapter?: string;
+  /** Flashcard ids in this deck (denormalised for quick counts). */
+  cardIds: string[];
+  isDefault: boolean;
+  createdAt: string;
+}
+
+export interface RevisionSection {
+  heading: string;
+  bullets: string[];
+}
+
+export interface RevisionSheet {
+  id: string;
+  subject: Subject;
+  chapter: string;
+  title: string;
+  sections: RevisionSection[];
+  /** Ids of linked diagrams shown with the sheet. */
+  diagramIds: string[];
+}
+
+export interface DiagramLabel {
+  id: string;
+  /** Hotspot position as % of the SVG canvas (0–100). */
+  x: number;
+  y: number;
+  text: string;
+}
+
+export interface Diagram {
+  id: string;
+  title: string;
+  category: 'biology' | 'physics' | 'chemistry';
+  subCategory?: string;
+  /** Simple schematic SVG markup (spec Section 14: schematic, not realistic). */
+  svg: string;
+  labels: DiagramLabel[];
+  explanation: string;
+  facts: string[];
+  linkedQuestionIds: string[];
+  isUserImport: boolean;
+}
+
+/** Row shape for the PYQ JSON import (spec Section 9). */
+export interface PyqImportRow {
+  id: string;
+  /** Exam label shown prominently in the vault, e.g. "NEET-UG". */
+  exam: string;
+  year: number;
+  subject: Subject;
+  unit: string;
+  chapter: string;
+  topic: string;
+  question: string;
+  options: [string, string, string, string];
+  correctAnswer: 0 | 1 | 2 | 3;
+  explanation: string;
+  difficulty: Difficulty;
+  concept?: string;
+  /** Entries with sample: true are excluded from the app by default. */
+  sample?: boolean;
+}

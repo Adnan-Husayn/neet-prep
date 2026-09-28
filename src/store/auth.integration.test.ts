@@ -28,19 +28,20 @@ beforeEach(async () => {
 });
 
 describe('local auth flow', () => {
-  it('seeds kian / kian on first launch and starts unauthenticated', async () => {
+  it('seeds abdulrehman / rehman on first launch and starts unauthenticated', async () => {
     await useAuth.getState().init();
     const { status, record } = useAuth.getState();
     expect(status).toBe('unauthenticated');
-    expect(record?.username).toBe('kian');
+    expect(record?.username).toBe('abdulrehman');
     expect(record?.passwordChangedAt).toBeNull();
-    // The plain-text password is never stored.
-    expect(JSON.stringify(record)).not.toContain('rehman');
+    // The plain-text password is never stored — only its salted hash.
+    expect(record?.passwordHash).not.toContain('rehman');
+    expect(record?.passwordSalt).not.toContain('rehman');
   });
 
   it('rejects a wrong password with a generic error', async () => {
     await useAuth.getState().init();
-    const ok = await useAuth.getState().login('kian', 'wrong');
+    const ok = await useAuth.getState().login('abdulrehman', 'wrong');
     expect(ok).toBe(false);
     expect(useAuth.getState().status).toBe('unauthenticated');
     expect(useAuth.getState().error).toBe('Invalid username or password.');
@@ -55,7 +56,7 @@ describe('local auth flow', () => {
 
   it('logs in with the default credentials and persists the session', async () => {
     await useAuth.getState().init();
-    const ok = await useAuth.getState().login('kian', 'rehman');
+    const ok = await useAuth.getState().login('abdulrehman', 'rehman');
     expect(ok).toBe(true);
     expect(useAuth.getState().status).toBe('ready');
 
@@ -63,12 +64,12 @@ describe('local auth flow', () => {
     useAuth.setState({ status: 'loading', record: null });
     await useAuth.getState().init();
     expect(useAuth.getState().status).toBe('ready');
-    expect(useAuth.getState().record?.username).toBe('kian');
+    expect(useAuth.getState().record?.username).toBe('abdulrehman');
   });
 
   it('changes the password only with the correct current password', async () => {
     await useAuth.getState().init();
-    await useAuth.getState().login('kian', 'rehman');
+    await useAuth.getState().login('abdulrehman', 'rehman');
 
     await expect(
       useAuth.getState().changePassword('wrong-current', 'newpass1'),
@@ -81,26 +82,26 @@ describe('local auth flow', () => {
     useAuth.setState({ status: 'loading', record: null });
     await useAuth.getState().init(); // session still valid
     await useAuth.getState().logout();
-    expect(await useAuth.getState().login('kian', 'rehman')).toBe(false);
-    expect(await useAuth.getState().login('kian', 'newpass1')).toBe(true);
+    expect(await useAuth.getState().login('abdulrehman', 'rehman')).toBe(false);
+    expect(await useAuth.getState().login('abdulrehman', 'newpass1')).toBe(true);
   });
 
   it('edits display name and username with validation', async () => {
     await useAuth.getState().init();
-    await useAuth.getState().login('kian', 'rehman');
+    await useAuth.getState().login('abdulrehman', 'rehman');
 
-    await useAuth.getState().changeDisplayName('  Kian  ');
-    expect(useAuth.getState().record?.displayName).toBe('Kian');
+    await useAuth.getState().changeDisplayName('  Abdul  ');
+    expect(useAuth.getState().record?.displayName).toBe('Abdul');
     await expect(useAuth.getState().changeDisplayName('  ')).rejects.toThrow();
 
-    await useAuth.getState().changeUsername('kian2');
-    expect(useAuth.getState().record?.username).toBe('kian2');
+    await useAuth.getState().changeUsername('abdulrehman2');
+    expect(useAuth.getState().record?.username).toBe('abdulrehman2');
     await expect(useAuth.getState().changeUsername('ab')).rejects.toThrow();
   });
 
   it('dismisses the default-password nudge exactly once', async () => {
     await useAuth.getState().init();
-    await useAuth.getState().login('kian', 'rehman');
+    await useAuth.getState().login('abdulrehman', 'rehman');
     expect(useAuth.getState().record?.passwordNudgeDismissed).toBe(false);
     await useAuth.getState().dismissPasswordNudge();
     expect(useAuth.getState().record?.passwordNudgeDismissed).toBe(true);
@@ -108,7 +109,7 @@ describe('local auth flow', () => {
 
   it('logs out and clears the session everywhere', async () => {
     await useAuth.getState().init();
-    await useAuth.getState().login('kian', 'rehman');
+    await useAuth.getState().login('abdulrehman', 'rehman');
     await useAuth.getState().logout();
     expect(useAuth.getState().status).toBe('unauthenticated');
     expect(useAuth.getState().record).toBeNull();

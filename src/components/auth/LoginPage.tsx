@@ -126,11 +126,9 @@ export function LoginPage() {
 
             {stillDefault && (
               <p className="mt-4 rounded-lg bg-muted px-3 py-2 text-center text-xs text-muted-foreground">
-                First launch? The default sign-in is{' '}
-                <code className="font-mono font-medium text-foreground">{DEFAULT_USERNAME}</code>
-                {' / '}
-                <code className="font-mono font-medium text-foreground">kian</code>. You&apos;ll be
-                asked to change it after signing in.
+                First launch? The default username is{' '}
+                <code className="font-mono font-medium text-foreground">{DEFAULT_USERNAME}</code>.
+                You&apos;ll be asked to set your own password after signing in.
               </p>
             )}
           </CardContent>

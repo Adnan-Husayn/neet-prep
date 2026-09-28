@@ -141,7 +141,7 @@ export function AccountSettings() {
                   <FormLabel>Display name</FormLabel>
                   <div className="flex gap-2">
                     <FormControl>
-                      <Input {...field} maxLength={40} placeholder="e.g. Kian" />
+                      <Input {...field} maxLength={40} placeholder="e.g. Abdul" />
                     </FormControl>
                     <Button type="submit" variant="outline" disabled={nameForm.formState.isSubmitting}>
                       <Save className="size-4" aria-hidden />

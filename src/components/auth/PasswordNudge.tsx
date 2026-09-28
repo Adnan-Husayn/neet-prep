@@ -26,7 +26,7 @@ export function PasswordNudge() {
       <AlertTitle className="text-[var(--warning)]">You&apos;re using the default password</AlertTitle>
       <AlertDescription className="text-foreground/80">
         <p className="mb-3">
-          This device&apos;s privacy lock is still <span className="font-mono text-xs">kian / kian</span>.
+          This device&apos;s privacy lock is still using the default password.
           Pick something only you know — it takes ten seconds.
         </p>
         <div className="flex flex-wrap gap-2">

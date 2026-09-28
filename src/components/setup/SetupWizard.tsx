@@ -259,7 +259,7 @@ export function SetupWizard() {
                               <Input {...field} placeholder="What should we call you?" autoFocus maxLength={40} />
                             </FormControl>
                             <FormDescription>
-                              Used in greetings like “Good evening, Kian”. You can change it anytime.
+                              Used in greetings like “Good evening, Abdul”. You can change it anytime.
                             </FormDescription>
                             <FormMessage />
                           </FormItem>

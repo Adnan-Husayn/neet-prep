@@ -12,12 +12,12 @@ import type { AuthRecord } from '@/types/auth';
 /**
  * Local authentication (spec Section 2).
  *
- * - Default credentials (kian / rehman) are seeded ONLY on first launch.
+ * - Default credentials (abdulrehman / rehman) are seeded ONLY on first launch.
  * - Only a salted SHA-256 hash is stored — never the plain-text password.
  * - The session persists locally (IndexedDB row + a localStorage token) until logout.
  * - This is a local privacy lock, not genuine client-side security.
  */
-export const DEFAULT_USERNAME = 'kian';
+export const DEFAULT_USERNAME = 'abdulrehman';
 /** Default password, used only to seed the first-launch hash. Never stored. */
 const DEFAULT_PASSWORD = 'rehman';
 const SESSION_STORAGE_KEY = 'neet-prep-session';

@@ -15,7 +15,7 @@ Each phase ends with: build + typecheck + tests green, summary, then **stop for 
     `navigator.storage.persist()` best-effort
   - Vitest: navigation-config + greeting unit tests
 - [x] **Phase 2 — Local auth, first-time setup flow, settings**
-  - Auth: `kian` / `kian` seeded on first launch only; salted SHA-256 (Web Crypto),
+  - Auth: `abdulrehman` / `rehman` seeded on first launch only (spec Section 2); salted SHA-256 (Web Crypto),
     never stored/displayed in plain text; persistent local session until logout;
     login, logout, change username/password (requires current)/display name;
     generic error messages; gentle one-time default-password nudge (dismissible)

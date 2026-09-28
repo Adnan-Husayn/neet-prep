@@ -10,19 +10,19 @@ import {
 describe('local privacy-lock crypto', () => {
   it('verifies the correct password', async () => {
     const salt = generateSalt();
-    const hash = await hashPassword('kian', salt);
-    await expect(verifyPassword('kian', salt, hash)).resolves.toBe(true);
+    const hash = await hashPassword('sample-password', salt);
+    await expect(verifyPassword('sample-password', salt, hash)).resolves.toBe(true);
   });
 
   it('rejects a wrong password', async () => {
     const salt = generateSalt();
-    const hash = await hashPassword('kian', salt);
+    const hash = await hashPassword('sample-password', salt);
     await expect(verifyPassword('wrong-password', salt, hash)).resolves.toBe(false);
   });
 
   it('rejects the right password with the wrong salt', async () => {
-    const hash = await hashPassword('kian', generateSalt());
-    await expect(verifyPassword('kian', generateSalt(), hash)).resolves.toBe(false);
+    const hash = await hashPassword('sample-password', generateSalt());
+    await expect(verifyPassword('sample-password', generateSalt(), hash)).resolves.toBe(false);
   });
 
   it('generates unique salts', () => {
@@ -41,8 +41,8 @@ describe('local privacy-lock crypto', () => {
   });
 
   it('never returns the password itself', async () => {
-    const hash = await hashPassword('kian', generateSalt());
-    expect(hash).not.toContain('kian');
+    const hash = await hashPassword('sample-password', generateSalt());
+    expect(hash).not.toContain('sample-password');
     expect(hash).toHaveLength(64); // 32 bytes hex-encoded
   });
 });

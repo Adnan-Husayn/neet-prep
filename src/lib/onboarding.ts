@@ -10,7 +10,7 @@ export const DEFAULT_DAILY_QUESTION_TARGET = 100;
 export const DEFAULT_REVISION_DUE_DAYS = 14;
 export const DEFAULT_FLASHCARDS_NEW_PER_DAY = 20;
 export const DEFAULT_FLASHCARDS_MAX_REVIEWS = 100;
-export const DEFAULT_DISPLAY_NAME = 'Kian';
+export const DEFAULT_DISPLAY_NAME = 'Abdul';
 
 /**
  * NEET-UG is typically held in May. Default to the next upcoming exam year:

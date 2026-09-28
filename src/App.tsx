@@ -14,6 +14,7 @@ import { AppearanceEffects } from '@/components/appearance/AppearanceEffects';
  */
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
 const SyllabusPage = lazy(() => import('@/pages/SyllabusPage'));
+const ChapterPage = lazy(() => import('@/pages/ChapterPage'));
 const PracticePage = lazy(() => import('@/pages/PracticePage'));
 const PyqPage = lazy(() => import('@/pages/PyqPage'));
 const MocksPage = lazy(() => import('@/pages/MocksPage'));
@@ -38,6 +39,7 @@ export default function App() {
           <Route element={<AppLayout />}>
             <Route index element={<DashboardPage />} />
             <Route path="syllabus" element={<SyllabusPage />} />
+            <Route path="syllabus/:chapterId" element={<ChapterPage />} />
             <Route path="practice" element={<PracticePage />} />
             <Route path="pyq" element={<PyqPage />} />
             <Route path="mocks" element={<MocksPage />} />

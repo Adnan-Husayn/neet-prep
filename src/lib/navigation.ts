@@ -224,7 +224,7 @@ export const NAV_ITEMS: NavItem[] = [
 ];
 
 /** Phases whose UI is implemented. Phase 1 = shell only. */
-export const IMPLEMENTED_PHASES: ReadonlySet<number> = new Set([1, 2, 4]);
+export const IMPLEMENTED_PHASES: ReadonlySet<number> = new Set([1, 2, 4, 5]);
 
 export function isNavImplemented(item: NavItem): boolean {
   return IMPLEMENTED_PHASES.has(item.phase);

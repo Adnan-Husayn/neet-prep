@@ -27,8 +27,9 @@ test('mistakes come back on a spaced schedule: due queue, correct → later, wro
   const today = localDateKey(0);
   const tomorrow = localDateKey(1);
 
-  // Answer A for everything: guarantees wrong answers (correct options vary).
-  await answerPracticeQuestions(page, 6);
+  // Answer A for everything: correct options are spread over A–D, so most answers
+  // are wrong. Ten answers make "at least two mistakes" a practical certainty.
+  await answerPracticeQuestions(page, 10);
   const mistakes = await idbGetAll<StoredMistake>(page, 'mistakes');
   expect(mistakes.length).toBeGreaterThanOrEqual(2);
 
@@ -108,9 +109,9 @@ test('mistakes come back on a spaced schedule: due queue, correct → later, wro
   expect(after.intervalDays).toBe(1);
   expect(after.dueDate).toBe(tomorrow);
 
-  // Reviews go through the shared write path: 6 practice + 2 review attempts today.
+  // Reviews go through the shared write path: 10 practice + 2 review attempts today.
   const stats = await idbGetAll<{ date: string; questionsAttempted: number }>(page, 'dailyStats');
-  expect(stats.find((s) => s.date === today)?.questionsAttempted).toBe(8);
+  expect(stats.find((s) => s.date === today)?.questionsAttempted).toBe(12);
 
   expect(errors).toEqual([]);
 });

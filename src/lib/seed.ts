@@ -9,7 +9,16 @@ import { db } from '@/db/database';
 import { CHAPTERS } from '@/data/syllabus';
 import type { Deck, Flashcard, Subject } from '@/types/content';
 
-export const SEED_VERSION = 2;
+/**
+ * Seed content version. Bumping it re-runs `seedDatabase` on existing installs.
+ *   1–2: the original content (questions, flashcards, decks, sheets, diagrams)
+ *   3:   questions for the remaining syllabus chapters. Upgrading from 2 only
+ *        adds questions: flashcards and decks are NOT re-put, because that
+ *        would reset a student's spaced-repetition progress.
+ */
+export const SEED_VERSION = 3;
+/** First seed version that already contains the flashcards, decks, sheets and diagrams. */
+const CONTENT_SEEDED_VERSION = 2;
 
 /**
  * One deck per chapter that has flashcards, derived from the syllabus. Chapters
@@ -33,6 +42,17 @@ export async function seedDatabase(): Promise<{ seeded: boolean; version: number
   const settings = await db.settings.get('settings');
   const doneVersion = settings?.seedVersion ?? 0;
   if (doneVersion >= SEED_VERSION) return { seeded: false, version: doneVersion };
+
+  // Upgrade of an install that already has the original content: add the new
+  // questions only, leaving all user-visible progress and content untouched.
+  if (doneVersion >= CONTENT_SEEDED_VERSION && settings) {
+    const { SEED_QUESTIONS } = await import('@/data/questions');
+    await db.transaction('rw', [db.questions, db.settings], async () => {
+      await db.questions.bulkPut(SEED_QUESTIONS);
+      await db.settings.put({ ...settings, seedVersion: SEED_VERSION, updatedAt: new Date().toISOString() });
+    });
+    return { seeded: true, version: SEED_VERSION };
+  }
 
   // Seed content is lazy-loaded (dynamic import) so it ships in its own
   // chunk instead of being bundled into the main app chunk. It only loads

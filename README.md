@@ -7,7 +7,7 @@ There is no backend and no account server. Everything (attempts, mocks,
 flashcards, notes, stats) lives in the browser's IndexedDB on the device.
 The build is a static site that installs as a PWA and works offline.
 
-**Features:** full NMC NEET (UG) 2024 syllabus tracker (83 chapters: 28 Physics, 23 Chemistry, 17 Botany, 15 Zoology; built-in practice questions, flashcards and revision sheets cover 12 starter chapters; PYQs can be imported into any chapter), question engine (8 practice modes), PYQ Vault
+**Features:** full NMC NEET (UG) 2024 syllabus tracker (83 chapters: 28 Physics, 23 Chemistry, 17 Botany, 15 Zoology; 15 built-in practice questions for every chapter; flashcards and revision sheets cover the 12 starter chapters; PYQs can be imported into any chapter), question engine (8 practice modes), PYQ Vault
 (import only), NTA-style mocks (+4 / −1 / 0, 180 Qs, 720 marks), SM-2
 flashcards, revision, diagrams, mistake book, notes, analytics, streaks with a
 weekly freeze, achievements, planner, focus timer, calendar, recommendations,

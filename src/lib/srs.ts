@@ -8,6 +8,7 @@
  */
 
 import type { Flashcard } from '@/types/content';
+import type { Mistake } from '@/types/notes';
 import { addDaysToKey, toLocalDateKey } from './time';
 
 export type SrsRating = 'again' | 'hard' | 'good' | 'easy';
@@ -79,6 +80,62 @@ export function gradeCard(
     dueDate: addDaysToKey(todayKey, intervalDays),
     status,
   };
+}
+
+/** SM-2 fields kept on a Mistake Book entry. */
+export interface MistakeSchedule {
+  easeFactor: number;
+  intervalDays: number;
+  repetitions: number;
+  dueDate: string;
+}
+
+/**
+ * Schedule for a freshly recorded mistake: due tomorrow. It starts at one
+ * completed repetition (a forgotten item, not a brand-new one), so the first
+ * correct review gives the SM-2 6-day interval instead of another 1 day.
+ */
+export function newMistakeSchedule(today: Date = new Date()): MistakeSchedule {
+  return { easeFactor: 2.5, intervalDays: 1, repetitions: 1, dueDate: addDaysToKey(toLocalDateKey(today), 1) };
+}
+
+/**
+ * Reschedule a mistake after a review with SM-2 (same rules as flashcards):
+ * a wrong answer is "Again" (due tomorrow, relearn); a correct one is "Good".
+ * Mistakes saved before scheduling existed start from the defaults.
+ */
+export function gradeMistake(
+  m: Pick<Mistake, 'easeFactor' | 'intervalDays' | 'repetitions'>,
+  correct: boolean,
+  today: Date = new Date(),
+): MistakeSchedule {
+  const repetitions = m.repetitions ?? 1;
+  const next = gradeCard(
+    {
+      easeFactor: m.easeFactor ?? 2.5,
+      intervalDays: m.intervalDays ?? 1,
+      repetitions,
+      status: repetitions > 0 ? 'review' : 'learning',
+    },
+    correct ? 'good' : 'again',
+    today,
+  );
+  return { easeFactor: next.easeFactor, intervalDays: next.intervalDays, repetitions: next.repetitions, dueDate: next.dueDate };
+}
+
+/** An unresolved mistake is due when its due date is today or earlier (none = due now). */
+export function isMistakeDue(m: Pick<Mistake, 'resolved' | 'dueDate'>, todayKey: string): boolean {
+  return !m.resolved && (m.dueDate ?? '') <= todayKey;
+}
+
+/** Earliest due date among unresolved mistakes that are not due yet, or null. */
+export function nextMistakeDue(mistakes: Array<Pick<Mistake, 'resolved' | 'dueDate'>>, todayKey: string): string | null {
+  let next: string | null = null;
+  for (const m of mistakes) {
+    if (m.resolved || !m.dueDate || m.dueDate <= todayKey) continue;
+    if (next === null || m.dueDate < next) next = m.dueDate;
+  }
+  return next;
 }
 
 /** A card is due when its due date is today or earlier. */

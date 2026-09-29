@@ -5,6 +5,7 @@ const base = {
   flashcardsDue: 0,
   daysSinceLastMock: 3,
   unresolvedMistakes: 0,
+  dueMistakes: 0,
   revisionDueDays: 14,
   mockStaleDays: 14,
   now: new Date('2026-09-28T10:00:00'),
@@ -66,6 +67,7 @@ describe('buildRecommendations', () => {
       flashcardsDue: 12,
       daysSinceLastMock: null,
       unresolvedMistakes: 11,
+      dueMistakes: 11,
     });
     expect(recs.find((r) => r.kind === 'flashcards')?.reason).toBe('12 cards due today');
     expect(recs.find((r) => r.kind === 'mock')?.reason).toBe('No mock taken yet');
@@ -85,6 +87,7 @@ describe('buildRecommendations', () => {
         { chapter: 'B', subject: 'physics', attempts: 20, accuracy: 0.4, lastRevisedAt: new Date().toISOString() },
       ],
       unresolvedMistakes: 2,
+      dueMistakes: 2,
     });
     expect(recs[0]?.priority).toBe('high');
   });

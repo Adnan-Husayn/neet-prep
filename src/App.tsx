@@ -4,6 +4,7 @@ import { MotionConfig } from 'framer-motion';
 import AppLayout from '@/components/layout/AppLayout';
 import { AuthGate } from '@/components/auth/AuthGate';
 import { AppearanceEffects } from '@/components/appearance/AppearanceEffects';
+import { PersistenceBanner } from '@/components/pwa/PersistenceBanner';
 import { UpdateBanner } from '@/components/pwa/UpdateBanner';
 import { useUiStore } from '@/store/ui';
 
@@ -53,6 +54,7 @@ export default function App() {
     <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <AppearanceEffects />
       <UpdateBanner />
+      <PersistenceBanner />
       <MotionPrefs>
       <AuthGate>
         <Routes>

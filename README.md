@@ -139,6 +139,17 @@ After the first visit the whole app works offline. Data stays on that device
 and browser; an installed app and the browser tab on the same device share it,
 but a phone and a laptop do not (use backups to move data).
 
+## Spaced repetition
+
+Two things come back on an SM-2 schedule instead of "whenever":
+
+- **Flashcards** (Again / Hard / Good / Easy). A card counts as mastered once its interval reaches 21 days.
+- **Mistake Book questions.** A wrong answer makes the mistake due tomorrow. Answer it
+  correctly when it is due and it comes back 6 days later, then further out; miss it and it
+  returns tomorrow. Two correct answers on separate days still resolves it. The **Mistakes**
+  practice mode, the Mistake Book ("N due for review today") and the dashboard all show only
+  what is due. Mistakes saved before this feature existed are treated as due immediately.
+
 ## Backups
 
 Everything lives in IndexedDB on one device, so back up regularly.
@@ -162,6 +173,13 @@ Everything lives in IndexedDB on one device, so back up regularly.
 
 To move to a new device: export on the old one, copy the file over (Drive,
 email, USB…), install the app on the new one, and import.
+
+**Storage protection.** On the first open the app asks the browser for persistent storage,
+which stops the browser evicting your data when the device runs low on space. Some browsers
+show a prompt, others decide silently (Chrome uses engagement and whether the app is
+installed). If it is refused you get a small dismissible warning, and **Settings → Data →
+Storage protection** shows the status with a retry button. Installing the app as a PWA and
+using it regularly makes a grant more likely. Without it, keep recent backups.
 
 Tip: clearing the browser's site data or uninstalling the browser deletes
 IndexedDB. Keep recent backups somewhere else.

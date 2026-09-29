@@ -51,7 +51,7 @@ export const MODE_META: Record<SessionMode, ModeMeta> = {
     immediateFeedback: true, perQuestionSec: null, autoAdvance: false, defaultCount: 20,
   },
   mistake: {
-    mode: 'mistake', label: 'Mistakes', description: 'Retry questions you got wrong before. Two correct days in a row clears one.',
+    mode: 'mistake', label: 'Mistakes', description: 'Mistakes due for spaced review today. Two correct days clears one.',
     immediateFeedback: true, perQuestionSec: null, autoAdvance: false, defaultCount: 20,
   },
   bookmarked: {

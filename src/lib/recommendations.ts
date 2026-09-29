@@ -31,6 +31,8 @@ export interface RecommendationInput {
   /** null when no mock has ever been completed. */
   daysSinceLastMock: number | null;
   unresolvedMistakes: number;
+  /** Unresolved mistakes whose spaced-repetition review is due today. */
+  dueMistakes: number;
   /** Configurable; spec default 14. */
   revisionDueDays: number;
   /** Suggest a mock when the last one is older than this; spec default 14. */
@@ -182,13 +184,13 @@ export function buildRecommendations(input: RecommendationInput): Recommendation
     });
   }
 
-  if (input.unresolvedMistakes > 0) {
+  if (input.dueMistakes > 0) {
     recs.push({
       id: 'rec-mistakes',
       kind: 'mistakes',
-      title: 'Clear your mistake backlog',
-      reason: `${input.unresolvedMistakes} unresolved mistake${input.unresolvedMistakes === 1 ? '' : 's'}`,
-      priority: input.unresolvedMistakes >= 10 ? 'high' : 'medium',
+      title: 'Review your due mistakes',
+      reason: `${input.dueMistakes} mistake${input.dueMistakes === 1 ? '' : 's'} due for spaced review`,
+      priority: input.dueMistakes >= 10 ? 'high' : 'medium',
       actionLabel: 'Mistake revision',
       link: { kind: 'practice', subject: undefined },
       suggestedMinutes: 30,

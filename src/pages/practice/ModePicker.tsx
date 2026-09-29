@@ -7,6 +7,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { db } from '@/db/database';
 import { detectWeakTopics } from '@/lib/weakTopics';
 import { MODE_META, type SessionMode } from '@/lib/questionEngine';
+import { isMistakeDue, nextMistakeDue } from '@/lib/srs';
+import { toLocalDateKey } from '@/lib/time';
 import { usePractice } from '@/store/practice';
 import { cn } from '@/lib/utils';
 
@@ -26,7 +28,7 @@ export default function ModePicker({ onCustom }: { onCustom: () => void }) {
   const startMode = usePractice((s) => s.startMode);
   const emptyReason = usePractice((s) => s.emptyReason);
   const [loading, setLoading] = useState(true);
-  const [counts, setCounts] = useState({ weak: 0, mistake: 0, bookmarked: 0 });
+  const [counts, setCounts] = useState({ weak: 0, mistake: 0, mistakeDue: 0, nextMistakeDue: null as string | null, bookmarked: 0 });
   const [starting, setStarting] = useState<SessionMode | null>(null);
 
   useEffect(() => {
@@ -39,6 +41,7 @@ export default function ModePicker({ onCustom }: { onCustom: () => void }) {
           db.mistakes.filter((m) => !m.resolved).toArray(),
           db.bookmarks.where('[kind+refId]').between(['question', ''], ['question', '\uffff']).toArray(),
         ]);
+        const todayKey = toLocalDateKey(new Date());
         const qById = new Map(questions.map((q) => [q.id, q]));
         const withMeta = attempts
           .map((a) => {
@@ -50,6 +53,8 @@ export default function ModePicker({ onCustom }: { onCustom: () => void }) {
           setCounts({
             weak: detectWeakTopics(withMeta, new Map()).length,
             mistake: mistakes.length,
+            mistakeDue: mistakes.filter((m) => isMistakeDue(m, todayKey)).length,
+            nextMistakeDue: nextMistakeDue(mistakes, todayKey),
             bookmarked: bookmarks.length,
           });
         }
@@ -78,6 +83,9 @@ export default function ModePicker({ onCustom }: { onCustom: () => void }) {
   const hintFor = (mode: SessionMode): string | null => {
     if (mode === 'weak' && counts.weak === 0) return 'Needs 10+ attempts in a chapter first';
     if (mode === 'mistake' && counts.mistake === 0) return 'No unresolved mistakes yet';
+    if (mode === 'mistake' && counts.mistakeDue === 0) {
+      return counts.nextMistakeDue ? `None due today — next review ${counts.nextMistakeDue}` : 'None due today';
+    }
     if (mode === 'bookmarked' && counts.bookmarked === 0) return 'Bookmark questions to fill this';
     return null;
   };
@@ -112,6 +120,11 @@ export default function ModePicker({ onCustom }: { onCustom: () => void }) {
                   <Icon className="h-6 w-6 text-primary" aria-hidden="true" />
                   <p className="mt-2 font-semibold">{m.label}</p>
                   <p className="mt-1 flex-1 text-xs leading-relaxed text-muted-foreground">{m.description}</p>
+                  {m.mode === 'mistake' && counts.mistakeDue > 0 && (
+                    <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
+                      {counts.mistakeDue} due today
+                    </p>
+                  )}
                   {hint ? (
                     <p className="mt-3 text-xs text-muted-foreground" aria-label={`${m.label} unavailable: ${hint}`}>
                       {hint}

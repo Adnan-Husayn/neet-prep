@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App';
+import { usePersistence } from './store/persistence';
 import { usePwaUpdate } from './store/pwaUpdate';
 import './index.css';
 
@@ -27,12 +28,9 @@ const updateSW = registerSW({
   },
 });
 
-// Best-effort: ask the browser not to evict our IndexedDB data.
-if (navigator.storage?.persist) {
-  navigator.storage.persist().catch(() => {
-    /* non-fatal — eviction protection is best-effort */
-  });
-}
+// Ask the browser not to evict our IndexedDB data: asks on the very first open,
+// then only re-checks. A refusal is surfaced by PersistenceBanner and Settings.
+void usePersistence.getState().init();
 
 const rootEl = document.getElementById('root');
 if (!rootEl) throw new Error('#root element missing');

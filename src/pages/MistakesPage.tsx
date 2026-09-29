@@ -15,6 +15,9 @@ import {
 import { db } from '@/db/database';
 import { MISTAKE_CATEGORIES, type Mistake, type MistakeCategory } from '@/types/notes';
 import { useFlashcards } from '@/store/flashcards';
+import { usePractice } from '@/store/practice';
+import { isMistakeDue, nextMistakeDue } from '@/lib/srs';
+import { toLocalDateKey } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { markSearchIndexDirty } from '@/lib/searchIndex';
 import { BookOpenCheck, Layers, Target } from 'lucide-react';
@@ -25,7 +28,8 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 /**
  * Mistake book (spec Section 16): auto-collected from wrong answers,
  * editable category + "why I got it wrong", resolved after two correct
- * answers on separate days, category/chapter analytics.
+ * answers on separate days, category/chapter analytics. Each mistake is
+ * rescheduled with SM-2 (lib/srs.ts), so only due mistakes are reviewed.
  */
 export default function MistakesPage() {
   const navigate = useNavigate();
@@ -89,14 +93,29 @@ export default function MistakesPage() {
   }, [mistakes, questions]);
 
   const activeCount = (mistakes ?? []).filter((m) => !m.resolved).length;
+  const todayKey = toLocalDateKey(new Date());
+  const dueCount = (mistakes ?? []).filter((m) => isMistakeDue(m, todayKey)).length;
+  const nextDue = nextMistakeDue(mistakes ?? [], todayKey);
+  const startMode = usePractice((s) => s.startMode);
+  const [starting, setStarting] = useState(false);
+
+  async function reviewDue() {
+    setStarting(true);
+    try {
+      await startMode('mistake');
+      navigate('/practice');
+    } finally {
+      setStarting(false);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight">Mistake Book</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Every wrong answer lands here automatically. A mistake leaves the active queue after you
-          answer it correctly on two separate days.
+          Every wrong answer lands here automatically and comes back for review on a spaced schedule.
+          A mistake leaves the active queue after you answer it correctly on two separate days.
         </p>
       </div>
 
@@ -113,6 +132,28 @@ export default function MistakesPage() {
         </Card>
       ) : (
         <>
+          {activeCount > 0 && (
+            <Card className="mb-6">
+              <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
+                <div>
+                  <p className="font-semibold" data-testid="mistakes-due-summary">
+                    {dueCount > 0 ? `${dueCount} due for review today` : 'Nothing due today'}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {dueCount > 0
+                      ? 'Answer correctly and a mistake comes back later; miss it and it returns tomorrow.'
+                      : nextDue
+                        ? `Next review ${nextDue}.`
+                        : 'Reviews appear here as they come due.'}
+                  </p>
+                </div>
+                <Button onClick={() => void reviewDue()} disabled={dueCount === 0 || starting}>
+                  {starting ? 'Starting…' : 'Review due mistakes'}
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
           {(categoryCounts.length > 0 || chapterCounts.length > 0) && (
             <div className="mb-6 grid gap-4 md:grid-cols-2">
               <Card>
@@ -248,6 +289,11 @@ function MistakeRow({ mistake: m, question: q, defaultDeckId, onOpen, onCreateCa
           {m.resolved && <Badge className="bg-green-600">Resolved</Badge>}
           {!m.resolved && m.correctStreak > 0 && (
             <Badge variant="outline">1 of 2 correct days</Badge>
+          )}
+          {!m.resolved && (
+            isMistakeDue(m, toLocalDateKey(new Date()))
+              ? <Badge variant="warning">Due today</Badge>
+              : <Badge variant="outline">Due {m.dueDate}</Badge>
           )}
           <span className="text-muted-foreground">
             {m.selectedAnswer !== null && <>you picked {LETTERS[m.selectedAnswer]} · </>}

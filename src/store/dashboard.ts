@@ -18,6 +18,7 @@ import {
   type TrendPoint,
 } from '@/lib/dashboard';
 import { indexByDate } from '@/lib/aggregates';
+import { isMistakeDue } from '@/lib/srs';
 import { daysBetween, toLocalDateKey } from '@/lib/time';
 import { emptyDailyStat, type DailyStat, type StreakState } from '@/types/activity';
 import type { MockTest } from '@/types/mocks';
@@ -162,6 +163,7 @@ export const useDashboard = create<DashboardState>()((set, get) => ({
 
       // Unresolved mistakes.
       const unresolvedMistakes = await db.mistakes.filter((m) => !m.resolved).count();
+      const dueMistakes = await db.mistakes.filter((m) => isMistakeDue(m, todayKey)).count();
 
       // Last mock recency.
       const completedMocks = mocks
@@ -182,6 +184,7 @@ export const useDashboard = create<DashboardState>()((set, get) => ({
         flashcardsDue,
         daysSinceLastMock,
         unresolvedMistakes,
+        dueMistakes,
         revisionDueDays: settings?.revisionDueDays ?? 14,
         mockStaleDays: 14,
         now,

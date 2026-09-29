@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { AlertTriangle, Database, Download, FileArchive, Trash2, Upload } from 'lucide-react';
+import { useEffect } from 'react';
+import { AlertTriangle, Database, Download, FileArchive, ShieldCheck, ShieldAlert, Trash2, Upload } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,6 +17,7 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/store/auth';
+import { usePersistence } from '@/store/persistence';
 import {
   backupFileName,
   backupZipName,
@@ -50,6 +52,13 @@ export function DataSettings() {
   const [importErrors, setImportErrors] = useState<string[]>([]);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetAck, setResetAck] = useState(false);
+  const persistStatus = usePersistence((s) => s.status);
+  const requestPersist = usePersistence((s) => s.request);
+  const refreshPersist = usePersistence((s) => s.refresh);
+
+  useEffect(() => {
+    void refreshPersist();
+  }, [refreshPersist]);
 
   async function onExport(format: 'zip' | 'json') {
     setBusy('export');
@@ -171,6 +180,36 @@ export function DataSettings() {
             {notice.text}
           </p>
         )}
+
+        {/* Storage protection */}
+        <div className="grid gap-2" data-testid="storage-protection">
+          <div className="flex items-center gap-2 text-sm font-medium">
+            {persistStatus === 'granted' ? (
+              <ShieldCheck className="size-4 text-green-600" aria-hidden />
+            ) : (
+              <ShieldAlert className="size-4 text-amber-600" aria-hidden />
+            )}
+            Storage protection
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {persistStatus === 'granted' &&
+              'Protected: your browser has agreed not to clear this app\'s data automatically.'}
+            {persistStatus === 'denied' &&
+              'Not protected: your browser may clear this app\'s data if the device runs low on space. Export a backup regularly.'}
+            {persistStatus === 'unsupported' &&
+              'This browser can\'t guarantee storage. Export a backup regularly.'}
+            {persistStatus === null && 'Checking…'}
+          </p>
+          {persistStatus === 'denied' && (
+            <div>
+              <Button variant="outline" size="sm" onClick={() => void requestPersist()}>
+                Ask browser to protect my data
+              </Button>
+            </div>
+          )}
+        </div>
+
+        <Separator />
 
         {/* Export */}
         <div className="grid gap-2">

@@ -16,10 +16,18 @@ export function defaultPassword(): string {
   return m[1];
 }
 
-export async function login(page: Page): Promise<void> {
+/** The developer test login's password, read from the app source like defaultPassword(). */
+export function testUserPassword(): string {
+  const src = readFileSync(new URL('../src/store/auth.ts', import.meta.url), 'utf8');
+  const m = src.match(/const TEST_PASSWORD\s*=\s*'([^']+)'/);
+  if (!m) throw new Error('TEST_PASSWORD not found in src/store/auth.ts');
+  return m[1];
+}
+
+export async function login(page: Page, as: 'abdulrehman' | 'adnan' = 'abdulrehman'): Promise<void> {
   await page.goto('/');
-  await page.getByLabel(/username/i).fill('abdulrehman');
-  await page.getByLabel(/password/i).fill(defaultPassword());
+  await page.getByLabel(/username/i).fill(as);
+  await page.getByLabel(/password/i).fill(as === 'adnan' ? testUserPassword() : defaultPassword());
   await page.getByRole('button', { name: /sign in/i }).click();
   // Wizard step 1 appears after login on first launch.
   await page.getByText(/step 1 of 7/i).waitFor({ timeout: 30_000 });
@@ -40,6 +48,42 @@ export async function completeWizard(page: Page, name: string): Promise<void> {
 export async function freshLogin(page: Page, name: string): Promise<void> {
   await login(page);
   await completeWizard(page, name);
+}
+
+/**
+ * Same as freshLogin, but signed in as the developer test user (adnan). Every
+ * Playwright test gets a brand-new browser profile, so this never touches the
+ * real user's data.
+ */
+export async function freshLoginAsTestUser(page: Page, name = 'Adnan'): Promise<void> {
+  await login(page, 'adnan');
+  await completeWizard(page, name);
+}
+
+/** Local YYYY-MM-DD, `offsetDays` from today (negative = past). */
+export function localDateKey(offsetDays = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Overwrite rows (put by key) in an IndexedDB store of the app's database. */
+export function idbPut(page: Page, store: string, rows: unknown[]): Promise<void> {
+  return page.evaluate(
+    ([storeName, data]) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('neet-prep');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction(storeName as string, 'readwrite');
+          for (const r of data as unknown[]) tx.objectStore(storeName as string).put(r);
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    [store, rows] as const,
+  );
 }
 
 /** Raw IndexedDB read (the app's Dexie instance is not reachable from here). */

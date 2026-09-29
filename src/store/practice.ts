@@ -17,6 +17,7 @@ import {
 import { detectWeakTopics } from '@/lib/weakTopics';
 import { filterQuestionsBySyllabus } from '@/lib/syllabusFilter';
 import { applyMistakeOutcome } from '@/lib/mistakeOutcomes';
+import { isMistakeDue, newMistakeSchedule } from '@/lib/srs';
 import { toLocalDateKey } from '@/lib/time';
 import type { AttemptMode } from '@/types/activity';
 import type { MistakeCategory } from '@/types/notes';
@@ -73,7 +74,7 @@ interface PracticeState {
 
 const EMPTY_REASONS: Record<string, string> = {
   weak: 'No weak topics yet — answer at least 10 questions in a chapter and Weak Areas will appear here.',
-  mistake: 'No unresolved mistakes. Wrong answers in practice land here automatically.',
+  mistake: 'No mistakes due for review. Wrong answers land in the Mistake Book automatically and come back on a spaced schedule.',
   bookmarked: 'Nothing bookmarked yet. Tap the bookmark icon on any question to save it here.',
 };
 
@@ -193,7 +194,8 @@ export const usePractice = create<PracticeState>()((set, get) => {
           ...new Set(detectWeakTopics(withMeta, pyqFreq, new Date(), { includeOutOfSyllabus: includeOut }).map((w) => w.chapter)),
         ];
       } else if (mode === 'mistake') {
-        mistakeQuestionIds = (await db.mistakes.filter((m) => !m.resolved).toArray()).map((m) => m.questionId);
+        const todayKey = toLocalDateKey(new Date());
+        mistakeQuestionIds = (await db.mistakes.filter((m) => isMistakeDue(m, todayKey)).toArray()).map((m) => m.questionId);
       } else if (mode === 'bookmarked') {
         bookmarkedQuestionIds = (
           await db.bookmarks.where('[kind+refId]').between(['question', ''], ['question', '\uffff']).toArray()
@@ -375,6 +377,7 @@ export const usePractice = create<PracticeState>()((set, get) => {
           correctAnswer: q?.correctAnswer ?? 0, category, note,
           timestamp: now, source: 'practice',
           resolved: false, resolvedAt: null, correctStreak: 0, lastPracticedAt: null,
+          ...newMistakeSchedule(),
         });
       }
     },

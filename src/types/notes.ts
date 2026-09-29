@@ -36,6 +36,16 @@ export interface Mistake {
   /** Consecutive correct answers on separate days (2 → resolved). */
   correctStreak: number;
   lastPracticedAt: string | null;
+  /**
+   * SM-2 spaced-repetition state (see `gradeMistake` in lib/srs.ts). Optional so
+   * mistakes saved before scheduling existed still load; a missing `dueDate`
+   * means "due now".
+   */
+  easeFactor?: number;
+  intervalDays?: number;
+  repetitions?: number;
+  /** Local YYYY-MM-DD the mistake is next due for review. */
+  dueDate?: string;
 }
 
 export interface Note {

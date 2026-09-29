@@ -11,9 +11,13 @@ import type { Deck, Flashcard, Subject } from '@/types/content';
 
 export const SEED_VERSION = 2;
 
-/** One deck per chapter, derived from the syllabus (structural, not content). */
+/**
+ * One deck per chapter that has flashcards, derived from the syllabus. Chapters
+ * without cards get no deck, so the deck list isn't full of empty decks.
+ */
 function buildDecks(flashcards: Flashcard[]): Deck[] {
-  return CHAPTERS.map((c) => ({
+  const chaptersWithCards = new Set(flashcards.map((f) => f.deckId));
+  return CHAPTERS.filter((c) => chaptersWithCards.has(`deck-${c.chapterId}`)).map((c) => ({
     id: `deck-${c.chapterId}`,
     name: c.chapterName,
     subject: c.subject as Subject,

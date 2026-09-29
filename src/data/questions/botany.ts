@@ -51,10 +51,9 @@ const ROWS: Row[] = [
     'Ribosomes translate mRNA into polypeptide chains.',
     'Ribosomes',
   ],
-  // verify: photorespiration was dropped from the rationalized NCERT text, but the
-  // NMC NEET-UG 2024 syllabus keeps "Photosynthesis in Higher Plants" with no
-  // listed deletions. Inclusion is uncertain, so the question stays in-syllabus
-  // with this flag rather than being silently dropped.
+  // Photorespiration was dropped from the rationalized NCERT text, but the NMC
+  // NEET (UG) 2024 syllabus (Unit 4) still lists "photorespiration, C3 and C4
+  // pathways", so the question stays in-syllabus (earlier // verify resolved).
   [
     'bot-cell-05', 'Cell: Structure and Function', 'Cell: The Unit of Life', 'Cell organelles and their functions', 'medium',
     'Photorespiration involves the cooperation of chloroplasts with',

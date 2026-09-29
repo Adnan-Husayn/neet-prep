@@ -7,7 +7,7 @@ There is no backend and no account server. Everything (attempts, mocks,
 flashcards, notes, stats) lives in the browser's IndexedDB on the device.
 The build is a static site that installs as a PWA and works offline.
 
-**Features:** syllabus tracker, question engine (8 practice modes), PYQ Vault
+**Features:** full NMC NEET (UG) 2024 syllabus tracker (83 chapters: 28 Physics, 23 Chemistry, 17 Botany, 15 Zoology; built-in practice questions, flashcards and revision sheets cover 12 starter chapters; PYQs can be imported into any chapter), question engine (8 practice modes), PYQ Vault
 (import only), NTA-style mocks (+4 / −1 / 0, 180 Qs, 720 marks), SM-2
 flashcards, revision, diagrams, mistake book, notes, analytics, streaks with a
 weekly freeze, achievements, planner, focus timer, calendar, recommendations,
@@ -199,7 +199,7 @@ The file is a JSON **array** of rows:
 | `id` | Unique string. Rows with an existing id are skipped as duplicates. |
 | `exam`, `year` | e.g. `"NEET-UG"`, `2024` (a number). Shown on every PYQ. |
 | `subject` | `physics` \| `chemistry` \| `botany` \| `zoology` |
-| `unit`, `chapter`, `topic` | Non-empty strings. |
+| `unit`, `chapter`, `topic` | Non-empty strings. Use the exact unit and chapter names shown on the Syllabus page so the PYQ counts toward that chapter. |
 | `question`, `explanation` | Non-empty strings. |
 | `options` | Exactly 4 non-empty strings. |
 | `correctAnswer` | Index `0`–`3`. |

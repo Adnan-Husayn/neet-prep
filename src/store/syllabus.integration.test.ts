@@ -5,6 +5,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/db/database';
+import { CHAPTERS } from '@/data/syllabus';
 import { useSyllabus } from './syllabus';
 
 async function reset() {
@@ -17,10 +18,11 @@ async function reset() {
 beforeEach(reset);
 
 describe('syllabus store', () => {
-  it('loads 12 chapters, all not-started on empty data', async () => {
+  it('loads every syllabus chapter, all not-started on empty data', async () => {
     await useSyllabus.getState().load();
     const { chapters } = useSyllabus.getState();
-    expect(chapters).toHaveLength(12);
+    expect(chapters).toHaveLength(CHAPTERS.length);
+    expect(chapters.length).toBeGreaterThan(80);
     expect(chapters.every((c) => c.status === 'not-started')).toBe(true);
     expect(chapters.every((c) => c.overridden === false)).toBe(true);
   });

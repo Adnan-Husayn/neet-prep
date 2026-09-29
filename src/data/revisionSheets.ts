@@ -344,7 +344,7 @@ const ROWS: Row[] = [  [
         bullets: [
           'C4 first product: oxaloacetate (OAA); Kranz anatomy in leaves.',
           'CAM: stomata open at night, CO₂ stored as malic acid.',
-          // verify: photorespiration appears cut from the rationalized NCERT — confirm before keeping.
+          // Photorespiration is cut from the rationalized NCERT but still listed in the NMC NEET (UG) 2024 syllabus (Unit 4), so it stays.
           'Photorespiration spans chloroplast, peroxisome, mitochondrion.',
         ],
       },

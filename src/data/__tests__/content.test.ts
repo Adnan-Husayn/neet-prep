@@ -35,10 +35,11 @@ describe('flashcards seed', () => {
 });
 
 describe('revision sheets seed', () => {
-  it('has exactly 12 sheets, one per chapter', () => {
+  it('has exactly 12 sheets, one per seeded chapter', () => {
     expect(REVISION_SHEETS).toHaveLength(12);
-    const chapters = new Set(REVISION_SHEETS.map((s) => s.chapter));
-    expect(chapters).toEqual(chapterNames);
+    const chapters = REVISION_SHEETS.map((s) => s.chapter);
+    expect(new Set(chapters).size).toBe(12);
+    for (const chapter of chapters) expect(chapterNames.has(chapter), chapter).toBe(true);
   });
 
   it('every sheet has sections with non-empty bullets', () => {

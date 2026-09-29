@@ -12,7 +12,7 @@ export default function DashboardEmptyState() {
     {
       icon: Layers,
       title: 'Pick up your flashcards',
-      body: '120 cards are ready across all 12 chapters — a gentle way to warm up.',
+      body: '120 cards are ready across 12 starter chapters — a gentle way to warm up.',
       cta: 'Review flashcards',
       href: '/flashcards',
     },
@@ -26,7 +26,7 @@ export default function DashboardEmptyState() {
     {
       icon: Compass,
       title: 'Browse the syllabus',
-      body: 'See all 12 chapters and how your prep is shaping up, topic by topic.',
+      body: 'See every unit and chapter of the NEET syllabus and how your prep is shaping up, topic by topic.',
       cta: 'Open syllabus',
       href: '/syllabus',
     },

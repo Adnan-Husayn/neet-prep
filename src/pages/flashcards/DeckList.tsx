@@ -13,7 +13,8 @@ import { useFlashcards } from '@/store/flashcards';
 import { deckCounts } from '@/lib/srs';
 import { toLocalDateKey } from '@/lib/time';
 import { cn } from '@/lib/utils';
-import { Layers, Play, Plus } from 'lucide-react';
+import { AnkiImportDialog } from '@/components/flashcards/AnkiImportDialog';
+import { Layers, Play, Plus, Upload } from 'lucide-react';
 
 /**
  * Deck list (spec Section 13): per-deck new/due counts, study buttons,
@@ -27,6 +28,7 @@ export default function DeckList() {
   const cards = useFlashcards((s) => s.cards);
   const createDeck = useFlashcards((s) => s.createDeck);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
 
@@ -53,10 +55,13 @@ export default function DeckList() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Flashcards</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Spaced repetition with SM-2. {totalDue} due · {totalNew} new waiting.
+            Anki-style spaced repetition. {totalDue} due · {totalNew} new waiting.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setImportOpen(true)}>
+            <Upload className="mr-2 h-4 w-4" aria-hidden /> Import from Anki
+          </Button>
           <Button variant="outline" onClick={() => navigate('study')}>
             <Play className="mr-2 h-4 w-4" aria-hidden /> Study all due
           </Button>
@@ -118,6 +123,8 @@ export default function DeckList() {
           })}
         </div>
       )}
+
+      <AnkiImportDialog open={importOpen} onOpenChange={setImportOpen} />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>

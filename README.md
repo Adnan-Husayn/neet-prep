@@ -8,8 +8,8 @@ flashcards, notes, stats) lives in the browser's IndexedDB on the device.
 The build is a static site that installs as a PWA and works offline.
 
 **Features:** full NMC NEET (UG) 2024 syllabus tracker (83 chapters: 28 Physics, 23 Chemistry, 17 Botany, 15 Zoology; 15 built-in practice questions for every chapter; flashcards and revision sheets cover the 12 starter chapters; PYQs can be imported into any chapter), question engine (8 practice modes), PYQ Vault
-(import only), NTA-style mocks (+4 / −1 / 0, 180 Qs, 720 marks), SM-2
-flashcards, revision, diagrams, mistake book, notes, analytics, streaks with a
+(import only), NTA-style mocks (+4 / −1 / 0, 180 Qs, 720 marks), Anki-style
+flashcards with Anki (.apkg / text) import, revision, diagrams, mistake book, notes, analytics, streaks with a
 weekly freeze, achievements, planner, focus timer, calendar, recommendations,
 global search / command palette, and ZIP/JSON backups.
 
@@ -141,14 +141,29 @@ but a phone and a laptop do not (use backups to move data).
 
 ## Spaced repetition
 
-Two things come back on an SM-2 schedule instead of "whenever":
+Two things come back on a schedule instead of "whenever":
 
-- **Flashcards** (Again / Hard / Good / Easy). A card counts as mastered once its interval reaches 21 days.
+- **Flashcards** use **Anki's scheduler** (Again / Hard / Good / Easy, keys 1–4; Space flips, then answers Good).
+  - New cards go through minute-level learning steps (default 1 min, 10 min), then graduate to a 1-day interval (Easy: 4 days). A missed card is back in minutes, not tomorrow.
+  - Reviews grow by ease × interval: Hard ×1.2 (ease −15%), Good ×ease, Easy ×ease×1.3 (ease +15%), with Anki's fuzz and overdue bonus. Ease starts at 250% and never drops below 130%.
+  - Forgetting a review card is a lapse: ease −20%, relearning step (10 min), and the interval resets. A card with 8 lapses is flagged a leech.
+  - Each answer button shows when the card will return ("1m", "10m", "4d"). Every number above is editable in **Settings → Flashcard scheduling**; the defaults are Anki's.
+  - A card counts as mastered once its interval reaches 21 days.
+  - Not implemented from Anki: FSRS, per-deck option presets, suspend/bury, and Anki's daily new/review counters (the daily limits apply per study session).
 - **Mistake Book questions.** A wrong answer makes the mistake due tomorrow. Answer it
   correctly when it is due and it comes back 6 days later, then further out; miss it and it
   returns tomorrow. Two correct answers on separate days still resolves it. The **Mistakes**
   practice mode, the Mistake Book ("N due for review today") and the dashboard all show only
   what is due. Mistakes saved before this feature existed are treated as due immediately.
+
+## Importing flashcards from Anki
+
+**Flashcards → Import from Anki.** In Anki, use *File → Export* and pick either format:
+
+- **Anki Deck Package (.apkg)** (recommended). Decks, Basic / Basic (and reversed) / Cloze notes and custom note types are converted; each cloze number becomes its own card. Tick "Keep my Anki review progress" to carry over each card's interval, ease, lapses and due date (untick to start everything as new). Both the current Anki export and the "support older versions" export work.
+- **Notes in Plain Text (.txt)** or CSV. Tab, comma, semicolon or pipe separated; the `#separator`, `#html`, `#deck column`, `#guid column` and `#tags column` header lines are understood. You choose the deck name. Text imports start as new cards.
+
+Importing the same file twice never duplicates cards (ids come from Anki's note ids). Limits: pictures, audio and video are not imported (pictures show as "[image]"), formatting such as bold or colour is flattened to plain text, tags are not kept, and suspended / buried states are ignored. The SQLite reader (~650 KB) is only downloaded when you import, and is cached for offline use.
 
 ## Backups
 

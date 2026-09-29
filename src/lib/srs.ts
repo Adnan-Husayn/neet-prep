@@ -162,11 +162,12 @@ export function buildQueue(
   opts: { newPerDay: number; maxReviews: number; todayKey: string },
 ): StudyQueue {
   const due = cards
-    .filter((c) => c.status !== 'new' && isDue(c, opts.todayKey))
+    // Minute-level learning cards are picked up live by the session (ankiSched.nextCard).
+    .filter((c) => c.status !== 'new' && !(c.status === 'learning' && c.dueAt !== undefined) && isDue(c, opts.todayKey))
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id));
   const fresh = cards
     .filter((c) => c.status === 'new')
-    .sort((a, b) => a.id.localeCompare(b.id));
+    .sort((a, b) => (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER) || a.id.localeCompare(b.id));
   const reviews = due.slice(0, Math.max(0, opts.maxReviews));
   const newCards = fresh.slice(0, Math.max(0, opts.newPerDay));
   return { reviews, newCards, queue: [...reviews, ...newCards] };

@@ -2,6 +2,7 @@ import { AccountSettings } from '@/components/settings/AccountSettings';
 import { AppearanceSettings } from '@/components/settings/AppearanceSettings';
 import { DataSettings } from '@/components/settings/DataSettings';
 import { ExamSettings } from '@/components/settings/ExamSettings';
+import { FlashcardSchedulingSettings } from '@/components/settings/FlashcardSchedulingSettings';
 import { StudySettings } from '@/components/settings/StudySettings';
 
 /**
@@ -21,6 +22,7 @@ export default function SettingsPage() {
         <AccountSettings />
         <ExamSettings />
         <StudySettings />
+        <FlashcardSchedulingSettings />
         <AppearanceSettings />
         <DataSettings />
       </div>

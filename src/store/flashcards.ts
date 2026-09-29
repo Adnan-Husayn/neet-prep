@@ -4,12 +4,23 @@
  */
 import { create } from 'zustand';
 import { db } from '@/db/database';
-import { buildQueue, deckCounts, gradeCard, isDue, type SrsRating, type StudyQueue } from '@/lib/srs';
+import { buildQueue, deckCounts, isDue, type SrsRating, type StudyQueue } from '@/lib/srs';
+import { gradeAnki, resolveOptions, type AnkiOptions } from '@/lib/ankiSched';
+import { parseAnkiFile } from '@/lib/anki/importAnki';
+import { openSqliteBrowser } from '@/lib/anki/sqliteBrowser';
 import { recordFlashcardsAggregate } from '@/lib/aggregates';
 import { markSearchIndexDirty } from '@/lib/searchIndex';
 import { defaultSettings } from '@/lib/onboarding';
 import { toLocalDateKey } from '@/lib/time';
 import type { Deck, Flashcard, Subject } from '@/types/content';
+
+export interface AnkiImportResult {
+  decks: number;
+  imported: number;
+  duplicates: number;
+  skippedEmpty: number;
+  imageCards: number;
+}
 
 interface FlashcardsState {
   decks: Deck[];
@@ -18,6 +29,9 @@ interface FlashcardsState {
   load: () => Promise<void>;
   /** Today's queue across all decks (or one deck), honouring daily limits. */
   queueFor: (deckId?: string) => Promise<StudyQueue>;
+  /** Scheduler options (Anki-style), with defaults filled in. */
+  ankiOptions: () => Promise<AnkiOptions>;
+  importAnki: (file: File, opts: { keepProgress: boolean; deckName: string }) => Promise<AnkiImportResult>;
   countsFor: (deckId: string) => { new: number; due: number; mastered: number; total: number };
   review: (cardId: string, rating: SrsRating) => Promise<void>;
   createDeck: (input: { name: string; description?: string; subject?: Subject }) => Promise<string>;
@@ -65,17 +79,55 @@ export const useFlashcards = create<FlashcardsState>()((set, get) => ({
     );
   },
 
+  async ankiOptions() {
+    const settings = await db.settings.get('settings');
+    return resolveOptions(settings?.ankiOptions);
+  },
+
   async review(cardId, rating) {
     const card = get().cards.find((c) => c.id === cardId);
     if (!card) return;
     const now = new Date();
-    const update = gradeCard(card, rating, now);
-    await db.flashcards.update(cardId, {
-      ...update,
-      lastReviewedAt: now.toISOString(),
-    });
+    const update = gradeAnki(card, rating, now, await get().ankiOptions());
+    const next: Flashcard = { ...card, ...update, lastReviewedAt: now.toISOString() };
+    // Graduating drops the minute-level fields; don't leave stale keys behind.
+    for (const k of ['dueAt', 'step', 'relearning', 'leech'] as const) {
+      if (next[k] === undefined) delete next[k];
+    }
+    await db.flashcards.put(next);
     await recordFlashcardsAggregate(1, now.toISOString());
     await refresh(set);
+  },
+
+  async importAnki(file, opts) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const parsed = await parseAnkiFile(file.name, bytes, {
+      keepProgress: opts.keepProgress,
+      deckName: opts.deckName.trim() || file.name.replace(/\.[^.]+$/, '') || 'Imported from Anki',
+    }, openSqliteBrowser);
+
+    const existing = new Set((await db.flashcards.toArray()).map((c) => c.id));
+    const fresh = parsed.cards.filter((c) => !existing.has(c.id));
+    const freshByDeck = new Map<string, string[]>();
+    for (const c of fresh) freshByDeck.set(c.deckId, [...(freshByDeck.get(c.deckId) ?? []), c.id]);
+
+    await db.transaction('rw', [db.decks, db.flashcards], async () => {
+      for (const deck of parsed.decks) {
+        const ids = freshByDeck.get(deck.id) ?? [];
+        const have = await db.decks.get(deck.id);
+        if (have) await db.decks.update(deck.id, { cardIds: [...have.cardIds, ...ids] });
+        else if (ids.length > 0) await db.decks.add({ ...deck, cardIds: ids });
+      }
+      await db.flashcards.bulkAdd(fresh);
+    });
+    await refresh(set);
+    return {
+      decks: parsed.decks.filter((d) => freshByDeck.has(d.id)).length,
+      imported: fresh.length,
+      duplicates: parsed.cards.length - fresh.length,
+      skippedEmpty: parsed.skippedEmpty,
+      imageCards: parsed.imageCards,
+    };
   },
 
   async createDeck(input) {

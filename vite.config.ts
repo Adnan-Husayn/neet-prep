@@ -65,7 +65,8 @@ export default defineConfig({
         // later versions still wait for the Reload click (prompt mode).
         clientsClaim: true,
         cleanupOutdatedCaches: true,
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        // wasm: the Anki importer's SQLite engine, so importing works offline too.
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,wasm}'],
         // Dexie/IndexedDB data never leaves the device, so no runtime
         // caching of API responses is needed — everything is static.
       },
@@ -93,6 +94,7 @@ export default defineConfig({
           }
           if (id.includes('@remix-run')) return 'vendor-react';
           if (id.includes('dexie')) return 'vendor-dexie';
+          if (id.includes('sql.js') || id.includes('fzstd')) return 'vendor-anki';
           if (
             id.includes('recharts') ||
             id.includes('victory-vendor') ||

@@ -98,6 +98,23 @@ export interface Flashcard {
   dueDate: string;
   status: 'new' | 'learning' | 'review' | 'mastered';
   lastReviewedAt: string | null;
+  /**
+   * Anki-style scheduling extras. All optional so older cards stay valid: a
+   * `learning` card without `dueAt` is a legacy day-based card and is treated
+   * as a review card.
+   */
+  /** Epoch ms when a (re)learning card is next due (minute-level steps). */
+  dueAt?: number;
+  /** Index into the learning / relearning steps. */
+  step?: number;
+  /** True while a lapsed review card is going through relearning steps. */
+  relearning?: boolean;
+  /** Times a review card was forgotten. */
+  lapses?: number;
+  /** Flagged after too many lapses (Anki "leech"). */
+  leech?: boolean;
+  /** Order among new cards (imported from Anki); lower first. */
+  position?: number;
 }
 
 export interface Deck {

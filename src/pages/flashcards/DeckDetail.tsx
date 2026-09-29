@@ -84,7 +84,7 @@ export default function DeckDetail() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => navigate('study')} disabled={queue.queue.length === 0}>
+          <Button onClick={() => navigate(`/flashcards/${deckId}/study`)} disabled={queue.queue.length === 0}>
             <Play className="mr-2 h-4 w-4" aria-hidden /> Study now
           </Button>
           <Button variant="outline" onClick={() => setCardDialog({ open: true, editing: null })}>

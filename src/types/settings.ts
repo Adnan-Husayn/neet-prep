@@ -27,6 +27,8 @@ export interface AppSettings {
   revisionDueDays: number;
   flashcardsNewPerDay: number;
   flashcardsMaxReviews: number;
+  /** Anki-style scheduler options for flashcards; defaults apply when missing. */
+  ankiOptions?: import('@/lib/ankiSched').AnkiOptions;
   /** Weekly study-day goal for the streak card (spec Section 4). */
   weeklyStudyDays: number;
   /**

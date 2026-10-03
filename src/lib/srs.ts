@@ -138,6 +138,11 @@ export function nextMistakeDue(mistakes: Array<Pick<Mistake, 'resolved' | 'dueDa
   return next;
 }
 
+/** Suspended, or buried until a later day: never shown today. */
+export function isHidden(c: Pick<Flashcard, 'suspended' | 'buriedUntil'>, todayKey: string): boolean {
+  return c.suspended === true || (c.buriedUntil !== undefined && c.buriedUntil > todayKey);
+}
+
 /** A card is due when its due date is today or earlier. */
 export function isDue(card: Pick<Flashcard, 'dueDate'>, todayKey: string): boolean {
   return card.dueDate <= todayKey;
@@ -162,11 +167,12 @@ export function buildQueue(
   opts: { newPerDay: number; maxReviews: number; todayKey: string },
 ): StudyQueue {
   const due = cards
+    .filter((c) => !isHidden(c, opts.todayKey))
     // Minute-level learning cards are picked up live by the session (ankiSched.nextCard).
     .filter((c) => c.status !== 'new' && !(c.status === 'learning' && c.dueAt !== undefined) && isDue(c, opts.todayKey))
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id));
   const fresh = cards
-    .filter((c) => c.status === 'new')
+    .filter((c) => c.status === 'new' && !isHidden(c, opts.todayKey))
     .sort((a, b) => (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER) || a.id.localeCompare(b.id));
   const reviews = due.slice(0, Math.max(0, opts.maxReviews));
   const newCards = fresh.slice(0, Math.max(0, opts.newPerDay));
@@ -179,9 +185,10 @@ export function deckCounts(cards: Flashcard[], todayKey: string): { new: number;
   let d = 0;
   let m = 0;
   for (const c of cards) {
+    if (c.status === 'mastered') m += 1;
+    if (isHidden(c, todayKey)) continue;
     if (c.status === 'new') n += 1;
     else if (isDue(c, todayKey)) d += 1;
-    if (c.status === 'mastered') m += 1;
   }
   return { new: n, due: d, mastered: m, total: cards.length };
 }

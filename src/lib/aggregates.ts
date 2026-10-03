@@ -94,20 +94,21 @@ export function recordMockAggregate(isoTimestamp: string): Promise<void> {
  * mocks, and flashcard review dates back into per-day rows, then re-derives
  * and persists the streak from the rebuilt stats.
  *
- * Note: flashcardsReviewed is approximate. Raw tables keep only each card's
- * lastReviewedAt, not a per-day review history, so a card reviewed several
- * times in one day counts once, and only for the day it was last touched.
+ * Note: flashcardsReviewed is exact when the review log exists. Older data only
+ * has each card's lastReviewedAt, so a card reviewed several times in one day
+ * counts once, and only for the day it was last touched.
  *
  * Also re-derives and persists the streak from the rebuilt stats, so the
  * repair covers dailyStats and streaks together.
  */
 export async function rebuildAggregates(): Promise<{ days: number }> {
-  const [attempts, sessions, revisions, mocks, flashcards] = await Promise.all([
+  const [attempts, sessions, revisions, mocks, flashcards, reviewLog] = await Promise.all([
     db.attempts.toArray(),
     db.studySessions.toArray(),
     db.revisionLogs.toArray(),
     db.mocks.toArray(),
     db.flashcards.toArray(),
+    db.reviewLog.toArray(),
   ]);
 
   const stats = new Map<string, DailyStat>();
@@ -127,9 +128,15 @@ export async function rebuildAggregates(): Promise<{ days: number }> {
     if (m.status !== 'completed' || !m.result?.submittedAt) continue;
     ensureDay(stats, m.result.submittedAt).mocksCompleted += 1;
   }
-  for (const f of flashcards) {
-    if (!f.lastReviewedAt) continue;
-    ensureDay(stats, f.lastReviewedAt).flashcardsReviewed += 1;
+  if (reviewLog.length > 0) {
+    // Exact: one entry per answer.
+    for (const r of reviewLog) ensureDay(stats, new Date(r.ts).toISOString()).flashcardsReviewed += 1;
+  } else {
+    // Older data without a review log: approximate from each card's last review.
+    for (const f of flashcards) {
+      if (!f.lastReviewedAt) continue;
+      ensureDay(stats, f.lastReviewedAt).flashcardsReviewed += 1;
+    }
   }
 
   const stored = await db.streak.get('streak');

@@ -10,7 +10,7 @@ import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { useFlashcards } from '@/store/flashcards';
-import { deckCounts } from '@/lib/srs';
+import { deckCounts, isHidden } from '@/lib/srs';
 import { toLocalDateKey } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { AnkiImportDialog } from '@/components/flashcards/AnkiImportDialog';
@@ -37,8 +37,9 @@ export default function DeckList() {
   }, [load]);
 
   const todayKey = toLocalDateKey(new Date());
-  const totalDue = cards.filter((c) => c.status !== 'new' && c.dueDate <= todayKey).length;
-  const totalNew = cards.filter((c) => c.status === 'new').length;
+  const visible = cards.filter((c) => !isHidden(c, todayKey));
+  const totalDue = visible.filter((c) => c.status !== 'new' && c.dueDate <= todayKey).length;
+  const totalNew = visible.filter((c) => c.status === 'new').length;
 
   async function submit() {
     if (!name.trim()) return;
@@ -90,7 +91,7 @@ export default function DeckList() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {decks.map((deck) => {
             const counts = deckCounts(cards.filter((c) => c.deckId === deck.id), todayKey);
             return (
@@ -98,7 +99,7 @@ export default function DeckList() {
                 key={deck.id}
                 to={deck.id}
                 className={cn(
-                  'block rounded-xl border bg-card shadow-sm transition hover:shadow',
+                  'block min-w-0 rounded-xl border bg-card shadow-sm transition hover:shadow',
                   'focus-visible:outline-2 focus-visible:outline-ring',
                 )}
                 aria-label={`${deck.name}: ${counts.due} due, ${counts.new} new, ${counts.total} total`}

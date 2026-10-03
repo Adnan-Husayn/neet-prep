@@ -115,6 +115,38 @@ export interface Flashcard {
   leech?: boolean;
   /** Order among new cards (imported from Anki); lower first. */
   position?: number;
+  /** Cards from one note (a reversed pair, cloze deletions) share a noteId; see "bury siblings". */
+  noteId?: string;
+  /** Suspended cards are never shown until unsuspended. */
+  suspended?: boolean;
+  /** Hidden until this local date (YYYY-MM-DD); "bury until tomorrow". */
+  buriedUntil?: string;
+  /** Colour flag: 1 red, 2 orange, 3 green, 4 blue. */
+  flag?: 1 | 2 | 3 | 4;
+  /** Starred for later, like Anki's "marked" tag. */
+  marked?: boolean;
+  tags?: string[];
+}
+
+export type ReviewRating = 'again' | 'hard' | 'good' | 'easy';
+
+/** One answered card: drives daily limits, statistics and (in the session) undo. */
+export interface ReviewLogEntry {
+  id: string;
+  cardId: string;
+  deckId: string;
+  /** Epoch ms. */
+  ts: number;
+  /** Local date key of `ts`. */
+  day: string;
+  rating: ReviewRating;
+  /** State the card was in when answered. */
+  kind: 'new' | 'learning' | 'relearning' | 'review';
+  intervalBefore: number;
+  intervalAfter: number;
+  easeAfter: number;
+  /** How long the answer took, capped at 60 s like Anki. */
+  durationMs: number;
 }
 
 export interface Deck {

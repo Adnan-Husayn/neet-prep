@@ -15,8 +15,7 @@ import {
 } from '@/components/ui/select';
 import { useFlashcards } from '@/store/flashcards';
 import SaveButton from '@/components/library/SaveButton';
-import { buildQueue } from '@/lib/srs';
-import { toLocalDateKey } from '@/lib/time';
+import type { StudyQueue } from '@/lib/srs';
 import { cn } from '@/lib/utils';
 import { ArrowLeft, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import type { Flashcard } from '@/types/content';
@@ -50,10 +49,14 @@ export default function DeckDetail() {
 
   const deck = decks.find((d) => d.id === deckId);
   const deckCards = useMemo(() => cards.filter((c) => c.deckId === deckId), [cards, deckId]);
-  const queue = useMemo(() => {
-    // Limits come from settings; mirror the store defaults when unknown.
-    return buildQueue(deckCards, { newPerDay: 20, maxReviews: 200, todayKey: toLocalDateKey(new Date()) });
-  }, [deckCards]);
+  const queueFor = useFlashcards((s) => s.queueFor);
+  const [queue, setQueue] = useState<StudyQueue>({ reviews: [], newCards: [], queue: [] });
+  // Today's queue honours the daily limits (what was already done today is subtracted).
+  useEffect(() => {
+    let cancelled = false;
+    void queueFor(deckId).then((q) => { if (!cancelled) setQueue(q); });
+    return () => { cancelled = true; };
+  }, [queueFor, deckId, cards]);
 
   useEffect(() => {
     if (loaded && !deck) navigate('/flashcards');
@@ -133,6 +136,9 @@ export default function DeckDetail() {
                     <StatusBadge status={c.status} />
                     <Badge variant="outline" className="text-xs">interval {c.intervalDays}d</Badge>
                     <Badge variant="outline" className="text-xs">due {c.dueDate}</Badge>
+                    {c.suspended && <Badge variant="outline" className="text-xs">suspended</Badge>}
+                    {c.leech && <Badge variant="outline" className="text-xs">leech</Badge>}
+                    {c.marked && <Badge variant="outline" className="text-xs">marked</Badge>}
                   </div>
                 </div>
                 <div className="flex shrink-0 gap-1">

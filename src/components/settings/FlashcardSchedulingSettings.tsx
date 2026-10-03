@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 
 /** Steps are typed in minutes, space separated: "1 10". */
 const stepsToText = (s: number[]) => s.join(' ');
@@ -15,7 +16,10 @@ function textToSteps(t: string): number[] | null {
   return nums.every((n) => Number.isFinite(n) && n > 0 && n <= 43200) ? nums : null;
 }
 
-type NumKey = Exclude<keyof AnkiOptions, 'learnSteps' | 'relearnSteps'>;
+type NumKey = Exclude<
+  keyof AnkiOptions,
+  'learnSteps' | 'relearnSteps' | 'buryNewSiblings' | 'buryReviewSiblings' | 'leechAction'
+>;
 const NUMBER_FIELDS: { key: NumKey; label: string; hint: string; step?: number; min: number; max: number }[] = [
   { key: 'graduatingDays', label: 'Graduating interval (days)', hint: 'Interval after passing the last learning step with Good.', min: 1, max: 365 },
   { key: 'easyDays', label: 'Easy interval (days)', hint: 'Interval when a new card is answered Easy.', min: 1, max: 365 },
@@ -108,6 +112,40 @@ export function FlashcardSchedulingSettings() {
               {f.hint && <p className="text-xs text-muted-foreground">{f.hint}</p>}
             </div>
           ))}
+          <div className="space-y-1.5">
+            <Label htmlFor="anki-leechAction">When a card becomes a leech</Label>
+            <select
+              id="anki-leechAction"
+              value={opts.leechAction}
+              onChange={(e) => setOpts({ ...opts, leechAction: e.target.value as AnkiOptions['leechAction'] })}
+              className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm"
+            >
+              <option value="tag">Only flag it</option>
+              <option value="suspend">Flag and suspend it</option>
+            </select>
+          </div>
+          <div className="flex items-start gap-3 sm:col-span-2">
+            <Checkbox
+              id="anki-buryNew"
+              checked={opts.buryNewSiblings}
+              onCheckedChange={(c) => setOpts({ ...opts, buryNewSiblings: c === true })}
+            />
+            <div className="space-y-1">
+              <Label htmlFor="anki-buryNew">Bury new siblings</Label>
+              <p className="text-xs text-muted-foreground">After you see a card, hide the other new cards from the same note until tomorrow.</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3 sm:col-span-2">
+            <Checkbox
+              id="anki-buryReview"
+              checked={opts.buryReviewSiblings}
+              onCheckedChange={(c) => setOpts({ ...opts, buryReviewSiblings: c === true })}
+            />
+            <div className="space-y-1">
+              <Label htmlFor="anki-buryReview">Bury review siblings</Label>
+              <p className="text-xs text-muted-foreground">Same for the other review cards of the note.</p>
+            </div>
+          </div>
         </div>
         {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
         <div className="mt-4 flex items-center gap-3">

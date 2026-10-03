@@ -31,6 +31,7 @@ export const BACKUP_TABLES: BackupTable[] = [
   { table: 'mocks', key: 'id', label: 'Mock tests' },
   { table: 'decks', key: 'id', label: 'Flashcard decks' },
   { table: 'flashcards', key: 'id', label: 'Flashcards' },
+  { table: 'reviewLog', key: 'id', label: 'Flashcard review history' },
   { table: 'revisionSheets', key: 'id', label: 'Revision sheets' },
   { table: 'diagrams', key: 'id', label: 'Diagrams' },
   { table: 'notes', key: 'id', label: 'Notes' },

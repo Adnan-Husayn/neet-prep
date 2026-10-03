@@ -9,6 +9,7 @@ import type {
   Diagram,
   Flashcard,
   Question,
+  ReviewLogEntry,
   RevisionSheet,
 } from '@/types/content';
 import type { MockTest } from '@/types/mocks';
@@ -22,6 +23,7 @@ import type { AppSettings } from '@/types/settings';
  * v1 (Phase 2): auth + settings.
  * v2 (Phase 3): full content/activity schema with indexes for common queries
  * (spec Section 39: indexed Dexie queries, never load everything to filter).
+ * v3: reviewLog (flashcard answer history).
  */
 export class NeetPrepDatabase extends Dexie {
   auth!: Table<AuthRecord, string>;
@@ -38,6 +40,7 @@ export class NeetPrepDatabase extends Dexie {
 
   decks!: Table<Deck, string>;
   flashcards!: Table<Flashcard, string>;
+  reviewLog!: Table<ReviewLogEntry, string>;
   revisionSheets!: Table<RevisionSheet, string>;
   diagrams!: Table<Diagram, string>;
 
@@ -78,6 +81,10 @@ export class NeetPrepDatabase extends Dexie {
       goals: 'id',
       achievements: 'id',
       chapterStatusOverrides: 'chapterId',
+    });
+    // v3: per-answer flashcard history (daily limits, statistics, undo).
+    this.version(3).stores({
+      reviewLog: 'id, cardId, deckId, day, ts',
     });
   }
 }

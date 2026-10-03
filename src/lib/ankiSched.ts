@@ -11,7 +11,7 @@
  */
 import type { Flashcard } from '@/types/content';
 import { addDaysToKey, daysBetween, toLocalDateKey } from './time';
-import { isMastered, type SrsRating } from './srs';
+import { isHidden, isMastered, type SrsRating } from './srs';
 
 export interface AnkiOptions {
   /** Learning steps for new cards, in minutes. */
@@ -38,6 +38,11 @@ export interface AnkiOptions {
   leechThreshold: number;
   /** Learning cards due within this many minutes may be shown early. */
   learnAheadMinutes: number;
+  /** After answering, hide the other cards of the same note until tomorrow. */
+  buryNewSiblings: boolean;
+  buryReviewSiblings: boolean;
+  /** What happens when a card becomes a leech. */
+  leechAction: 'tag' | 'suspend';
 }
 
 export const DEFAULT_ANKI_OPTIONS: AnkiOptions = {
@@ -54,6 +59,9 @@ export const DEFAULT_ANKI_OPTIONS: AnkiOptions = {
   maxIntervalDays: 36500,
   leechThreshold: 8,
   learnAheadMinutes: 20,
+  buryNewSiblings: true,
+  buryReviewSiblings: true,
+  leechAction: 'tag',
 };
 
 export function resolveOptions(o?: Partial<AnkiOptions> | null): AnkiOptions {
@@ -273,7 +281,11 @@ export function previewIntervals(
 /** A learning card is due when its minute-level time has come. */
 export function learningDue(c: Flashcard, nowMs: number, aheadMinutes = 0): boolean {
   const k = cardKind(c);
-  return (k === 'learning' || k === 'relearning') && (c.dueAt ?? 0) <= nowMs + aheadMinutes * 60_000;
+  return (
+    (k === 'learning' || k === 'relearning') &&
+    !isHidden(c, toLocalDateKey(new Date(nowMs))) &&
+    (c.dueAt ?? 0) <= nowMs + aheadMinutes * 60_000
+  );
 }
 
 /**
@@ -292,9 +304,11 @@ export function nextCard(
   const due = cards.filter((c) => learningDue(c, nowMs)).sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0));
   const first = due[0];
   if (first) return { card: first, from: 'learning' };
+  const todayKey = toLocalDateKey(now);
   for (const id of pending) {
     const c = byId.get(id);
-    if (c) return { card: c, from: 'pending' };
+    // Suspended or buried while the session ran (e.g. sibling burying): skip.
+    if (c && !isHidden(c, todayKey)) return { card: c, from: 'pending' };
   }
   const ahead = cards
     .filter((c) => learningDue(c, nowMs, o.learnAheadMinutes))

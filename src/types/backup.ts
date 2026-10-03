@@ -3,7 +3,7 @@
  * `schemaVersion` so older backups stay importable after updates.
  */
 
-export const BACKUP_SCHEMA_VERSION = 2;
+export const BACKUP_SCHEMA_VERSION = 3;
 
 export interface BackupFile {
   schemaVersion: number;
@@ -17,6 +17,7 @@ export interface BackupFile {
     revisionLogs?: unknown[];
     mocks?: unknown[];
     flashcards?: unknown[];
+    reviewLog?: unknown[];
     decks?: unknown[];
     notes?: unknown[];
     mistakes?: unknown[];

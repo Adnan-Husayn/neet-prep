@@ -168,6 +168,7 @@ export function convertCollection(col: AnkiCollection, opts: ImportOptions): Con
     const id = `anki-${note.guid || note.id}-${row.ord}`;
     cards.push({
       id,
+      noteId: `anki-${note.guid || note.id}`,
       deckId: deckIdFor(deckName),
       front: q.text,
       back,
@@ -245,7 +246,7 @@ export function convertText(text: string, opts: ImportOptions): ConvertedImport 
       if (seen.has(id)) continue;
       seen.add(id);
       cards.push({
-        id, deckId: deckIdFor(deckName), front: p.front, back: p.back, lastReviewedAt: null,
+        id, noteId: `anki-${noteKey}`, deckId: deckIdFor(deckName), front: p.front, back: p.back, lastReviewedAt: null,
         ...newSched(todayKey, rowIndex),
       });
       const ids = usedDecks.get(deckName) ?? [];

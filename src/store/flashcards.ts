@@ -4,15 +4,15 @@
  */
 import { create } from 'zustand';
 import { db } from '@/db/database';
-import { buildQueue, deckCounts, isDue, type SrsRating, type StudyQueue } from '@/lib/srs';
-import { gradeAnki, resolveOptions, type AnkiOptions } from '@/lib/ankiSched';
+import { buildQueue, deckCounts, isDue, isHidden, type SrsRating, type StudyQueue } from '@/lib/srs';
+import { cardKind, gradeAnki, resolveOptions, type AnkiOptions } from '@/lib/ankiSched';
 import { parseAnkiFile } from '@/lib/anki/importAnki';
 import { openSqliteBrowser } from '@/lib/anki/sqliteBrowser';
 import { recordFlashcardsAggregate } from '@/lib/aggregates';
 import { markSearchIndexDirty } from '@/lib/searchIndex';
 import { defaultSettings } from '@/lib/onboarding';
-import { toLocalDateKey } from '@/lib/time';
-import type { Deck, Flashcard, Subject } from '@/types/content';
+import { addDaysToKey, toLocalDateKey } from '@/lib/time';
+import type { Deck, Flashcard, ReviewLogEntry, Subject } from '@/types/content';
 
 export interface AnkiImportResult {
   decks: number;
@@ -20,6 +20,15 @@ export interface AnkiImportResult {
   duplicates: number;
   skippedEmpty: number;
   imageCards: number;
+}
+
+/** Everything needed to take back one answer (the session keeps these for Undo). */
+export interface UndoToken {
+  before: Flashcard;
+  logId: string;
+  ts: number;
+  /** Siblings that the answer buried, with their previous state. */
+  buried: { id: string; prev: string | undefined }[];
 }
 
 interface FlashcardsState {
@@ -33,7 +42,15 @@ interface FlashcardsState {
   ankiOptions: () => Promise<AnkiOptions>;
   importAnki: (file: File, opts: { keepProgress: boolean; deckName: string }) => Promise<AnkiImportResult>;
   countsFor: (deckId: string) => { new: number; due: number; mastered: number; total: number };
-  review: (cardId: string, rating: SrsRating) => Promise<void>;
+  /** How many new cards were introduced and reviews answered today (for the daily limits). */
+  todayCounts: () => Promise<{ newDone: number; reviewsDone: number }>;
+  review: (cardId: string, rating: SrsRating, durationMs?: number) => Promise<UndoToken | null>;
+  undo: (token: UndoToken) => Promise<Flashcard | null>;
+  setSuspended: (ids: string[], on: boolean) => Promise<void>;
+  /** Hide cards until tomorrow; with `siblings` also the other cards of the same note. */
+  bury: (ids: string[], siblings?: boolean) => Promise<void>;
+  setFlag: (ids: string[], flag: 0 | 1 | 2 | 3 | 4) => Promise<void>;
+  setMarked: (ids: string[], marked: boolean) => Promise<void>;
   createDeck: (input: { name: string; description?: string; subject?: Subject }) => Promise<string>;
   updateDeck: (id: string, patch: { name: string; description?: string }) => Promise<void>;
   deleteDeck: (id: string) => Promise<void>;
@@ -45,6 +62,45 @@ interface FlashcardsState {
   moveCard: (cardId: string, deckId: string) => Promise<void>;
   createFromQuestion: (deckId: string, questionId: string) => Promise<string | null>;
   createFromMistake: (deckId: string, mistakeId: string) => Promise<string | null>;
+}
+
+/** Replace changed cards in memory without re-reading the whole table (big imported decks). */
+function patchLocal(
+  get: () => FlashcardsState,
+  set: (p: Partial<FlashcardsState>) => void,
+  changed: Flashcard[],
+) {
+  const byId = new Map(changed.map((c) => [c.id, c]));
+  set({ cards: get().cards.map((c) => byId.get(c.id) ?? c) });
+  markSearchIndexDirty();
+}
+
+/**
+ * Change cards read fresh from the database inside one transaction, so quick
+ * successive actions (mark, then flag) never overwrite each other with stale copies.
+ */
+async function mutate(
+  get: () => FlashcardsState,
+  set: (p: Partial<FlashcardsState>) => void,
+  ids: string[],
+  change: (c: Flashcard) => Flashcard,
+): Promise<void> {
+  const changed = await db.transaction('rw', db.flashcards, async () => {
+    const rows = (await db.flashcards.bulkGet(ids)).filter((c): c is Flashcard => !!c);
+    const next = rows.map((c) => pruned(change(c)));
+    await db.flashcards.bulkPut(next);
+    return next;
+  });
+  patchLocal(get, set, changed);
+}
+
+/** Drop keys that a scheduling update cleared, so IndexedDB doesn't keep stale fields. */
+function pruned(card: Flashcard): Flashcard {
+  const out = { ...card };
+  for (const k of ['dueAt', 'step', 'relearning', 'leech', 'suspended', 'buriedUntil', 'flag', 'marked'] as const) {
+    if (out[k] === undefined || out[k] === false) delete out[k];
+  }
+  return out;
 }
 
 async function refresh(set: (p: Partial<FlashcardsState>) => void) {
@@ -65,11 +121,21 @@ export const useFlashcards = create<FlashcardsState>()((set, get) => ({
   async queueFor(deckId) {
     const settings = (await db.settings.get('settings')) ?? defaultSettings();
     const cards = get().cards.filter((c) => !deckId || c.deckId === deckId);
+    // Daily limits count what was already done today (all decks), like Anki.
+    const done = await get().todayCounts();
     return buildQueue(cards, {
-      newPerDay: settings.flashcardsNewPerDay,
-      maxReviews: settings.flashcardsMaxReviews,
+      newPerDay: Math.max(0, settings.flashcardsNewPerDay - done.newDone),
+      maxReviews: Math.max(0, settings.flashcardsMaxReviews - done.reviewsDone),
       todayKey: toLocalDateKey(new Date()),
     });
+  },
+
+  async todayCounts() {
+    const entries = await db.reviewLog.where('day').equals(toLocalDateKey(new Date())).toArray();
+    return {
+      newDone: new Set(entries.filter((e) => e.kind === 'new').map((e) => e.cardId)).size,
+      reviewsDone: entries.filter((e) => e.kind === 'review').length,
+    };
   },
 
   countsFor(deckId) {
@@ -84,19 +150,96 @@ export const useFlashcards = create<FlashcardsState>()((set, get) => ({
     return resolveOptions(settings?.ankiOptions);
   },
 
-  async review(cardId, rating) {
+  async review(cardId, rating, durationMs = 0) {
     const card = get().cards.find((c) => c.id === cardId);
-    if (!card) return;
+    if (!card) return null;
     const now = new Date();
-    const update = gradeAnki(card, rating, now, await get().ankiOptions());
-    const next: Flashcard = { ...card, ...update, lastReviewedAt: now.toISOString() };
-    // Graduating drops the minute-level fields; don't leave stale keys behind.
-    for (const k of ['dueAt', 'step', 'relearning', 'leech'] as const) {
-      if (next[k] === undefined) delete next[k];
+    const todayKey = toLocalDateKey(now);
+    const opts = await get().ankiOptions();
+    const kind = cardKind(card);
+    const update = gradeAnki(card, rating, now, opts);
+    let next: Flashcard = { ...card, ...update, lastReviewedAt: now.toISOString() };
+    if (update.leech && !card.leech && opts.leechAction === 'suspend') next.suspended = true;
+    next = pruned(next);
+
+    // Answering a card hides its siblings (other cards of the same note) until tomorrow.
+    const tomorrow = addDaysToKey(todayKey, 1);
+    const buried: UndoToken['buried'] = [];
+    const siblings: Flashcard[] = [];
+    if (card.noteId) {
+      for (const sib of get().cards) {
+        if (sib.id === card.id || sib.noteId !== card.noteId || isHidden(sib, todayKey)) continue;
+        const k = cardKind(sib);
+        if ((k === 'new' && opts.buryNewSiblings) || (k === 'review' && opts.buryReviewSiblings)) {
+          buried.push({ id: sib.id, prev: sib.buriedUntil });
+          siblings.push({ ...sib, buriedUntil: tomorrow });
+        }
+      }
     }
-    await db.flashcards.put(next);
+
+    const log: ReviewLogEntry = {
+      id: crypto.randomUUID(),
+      cardId,
+      deckId: card.deckId,
+      ts: now.getTime(),
+      day: todayKey,
+      rating,
+      kind,
+      intervalBefore: card.intervalDays,
+      intervalAfter: next.intervalDays,
+      easeAfter: next.easeFactor,
+      durationMs: Math.min(Math.max(0, Math.round(durationMs)), 60_000),
+    };
+    await db.transaction('rw', [db.flashcards, db.reviewLog], async () => {
+      await db.flashcards.put(next);
+      if (siblings.length > 0) await db.flashcards.bulkPut(siblings);
+      await db.reviewLog.add(log);
+    });
     await recordFlashcardsAggregate(1, now.toISOString());
-    await refresh(set);
+    patchLocal(get, set, [next, ...siblings]);
+    return { before: card, logId: log.id, ts: log.ts, buried };
+  },
+
+  async undo(token) {
+    await db.transaction('rw', [db.flashcards, db.reviewLog], async () => {
+      await db.flashcards.put(token.before);
+      for (const b of token.buried) {
+        const sib = await db.flashcards.get(b.id);
+        if (!sib) continue;
+        const restored = { ...sib };
+        if (b.prev === undefined) delete restored.buriedUntil;
+        else restored.buriedUntil = b.prev;
+        await db.flashcards.put(restored);
+      }
+      await db.reviewLog.delete(token.logId);
+    });
+    await recordFlashcardsAggregate(-1, new Date(token.ts).toISOString());
+    const restoredSiblings = await db.flashcards.bulkGet(token.buried.map((b) => b.id));
+    patchLocal(get, set, [token.before, ...restoredSiblings.filter((c): c is Flashcard => !!c)]);
+    return token.before;
+  },
+
+  async setSuspended(ids, on) {
+    await mutate(get, set, ids, (c) => ({ ...c, suspended: on ? true : undefined }));
+  },
+
+  async bury(ids, siblings = false) {
+    const tomorrow = addDaysToKey(toLocalDateKey(new Date()), 1);
+    const noteIds = new Set(
+      siblings ? get().cards.filter((c) => ids.includes(c.id) && c.noteId).map((c) => c.noteId) : [],
+    );
+    const all = get().cards
+      .filter((c) => ids.includes(c.id) || (c.noteId !== undefined && noteIds.has(c.noteId)))
+      .map((c) => c.id);
+    await mutate(get, set, all, (c) => ({ ...c, buriedUntil: tomorrow }));
+  },
+
+  async setFlag(ids, flag) {
+    await mutate(get, set, ids, (c) => ({ ...c, flag: flag === 0 ? undefined : flag }));
+  },
+
+  async setMarked(ids, marked) {
+    await mutate(get, set, ids, (c) => ({ ...c, marked: marked ? true : undefined }));
   },
 
   async importAnki(file, opts) {
@@ -238,5 +381,5 @@ export const useFlashcards = create<FlashcardsState>()((set, get) => ({
 /** Cards in a deck that are due today (for the dashboard / planner). */
 export function dueCountToday(cards: Flashcard[]): number {
   const key = toLocalDateKey(new Date());
-  return cards.filter((c) => c.status !== 'new' && isDue(c, key)).length;
+  return cards.filter((c) => c.status !== 'new' && !isHidden(c, key) && isDue(c, key)).length;
 }

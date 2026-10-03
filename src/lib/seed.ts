@@ -19,7 +19,7 @@ import type { Deck, Flashcard, Subject } from '@/types/content';
  *        Upgrading adds only the batches newer than the install's version, and
  *        only cards/decks that are missing.
  */
-export const SEED_VERSION = 5;
+export const SEED_VERSION = 6;
 /** First seed version that already contains the flashcards, decks, sheets and diagrams. */
 const CONTENT_SEEDED_VERSION = 2;
 

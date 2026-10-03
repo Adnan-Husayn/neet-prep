@@ -7,6 +7,7 @@
 import type { Flashcard } from '@/types/content';
 import { PHYSICS_FLASHCARDS_1 } from './physics-1';
 import { PHYSICS_FLASHCARDS_2 } from './physics-2';
+import { CHEMISTRY_FLASHCARDS_1 } from './chemistry-1';
 
 export interface FlashcardBatch {
   /** Seed version that introduced this batch. */
@@ -17,4 +18,5 @@ export interface FlashcardBatch {
 export const FLASHCARD_BATCHES: FlashcardBatch[] = [
   { version: 4, cards: PHYSICS_FLASHCARDS_1 },
   { version: 5, cards: PHYSICS_FLASHCARDS_2 },
+  { version: 6, cards: CHEMISTRY_FLASHCARDS_1 },
 ];

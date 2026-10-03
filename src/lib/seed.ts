@@ -15,8 +15,11 @@ import type { Deck, Flashcard, Subject } from '@/types/content';
  *   3:   questions for the remaining syllabus chapters. Upgrading from 2 only
  *        adds questions: flashcards and decks are NOT re-put, because that
  *        would reset a student's spaced-repetition progress.
+ *   4+:  flashcard batches for the other chapters (src/data/flashcardBatches).
+ *        Upgrading adds only the batches newer than the install's version, and
+ *        only cards/decks that are missing.
  */
-export const SEED_VERSION = 3;
+export const SEED_VERSION = 4;
 /** First seed version that already contains the flashcards, decks, sheets and diagrams. */
 const CONTENT_SEEDED_VERSION = 2;
 
@@ -38,6 +41,22 @@ function buildDecks(flashcards: Flashcard[]): Deck[] {
   }));
 }
 
+/**
+ * Add flashcards (and their decks) that are not there yet. Existing cards and
+ * decks are never overwritten, so a student's progress and edits survive.
+ */
+async function addFlashcards(cards: Flashcard[]): Promise<void> {
+  if (cards.length === 0) return;
+  const have = new Set(await db.flashcards.where('id').anyOf(cards.map((c) => c.id)).primaryKeys());
+  const fresh = cards.filter((c) => !have.has(c.id));
+  await db.flashcards.bulkAdd(fresh);
+  for (const deck of buildDecks(fresh)) {
+    const existing = await db.decks.get(deck.id);
+    if (!existing) await db.decks.add(deck);
+    else await db.decks.update(deck.id, { cardIds: [...new Set([...existing.cardIds, ...deck.cardIds])] });
+  }
+}
+
 export async function seedDatabase(): Promise<{ seeded: boolean; version: number }> {
   const settings = await db.settings.get('settings');
   const doneVersion = settings?.seedVersion ?? 0;
@@ -46,9 +65,14 @@ export async function seedDatabase(): Promise<{ seeded: boolean; version: number
   // Upgrade of an install that already has the original content: add the new
   // questions only, leaving all user-visible progress and content untouched.
   if (doneVersion >= CONTENT_SEEDED_VERSION && settings) {
-    const { SEED_QUESTIONS } = await import('@/data/questions');
-    await db.transaction('rw', [db.questions, db.settings], async () => {
+    const [{ SEED_QUESTIONS }, { FLASHCARD_BATCHES }] = await Promise.all([
+      import('@/data/questions'),
+      import('@/data/flashcardBatches'),
+    ]);
+    const newCards = FLASHCARD_BATCHES.filter((b) => b.version > doneVersion).flatMap((b) => b.cards);
+    await db.transaction('rw', [db.questions, db.flashcards, db.decks, db.settings], async () => {
       await db.questions.bulkPut(SEED_QUESTIONS);
+      await addFlashcards(newCards);
       await db.settings.put({ ...settings, seedVersion: SEED_VERSION, updatedAt: new Date().toISOString() });
     });
     return { seeded: true, version: SEED_VERSION };
@@ -57,9 +81,10 @@ export async function seedDatabase(): Promise<{ seeded: boolean; version: number
   // Seed content is lazy-loaded (dynamic import) so it ships in its own
   // chunk instead of being bundled into the main app chunk. It only loads
   // on first launch when seeding actually runs.
-  const [{ SEED_QUESTIONS }, { FLASHCARDS }, { REVISION_SHEETS }, { DIAGRAMS }] = await Promise.all([
+  const [{ SEED_QUESTIONS }, { FLASHCARDS }, { FLASHCARD_BATCHES }, { REVISION_SHEETS }, { DIAGRAMS }] = await Promise.all([
     import('@/data/questions'),
     import('@/data/flashcards'),
+    import('@/data/flashcardBatches'),
     import('@/data/revisionSheets'),
     import('@/data/diagrams'),
   ]);
@@ -69,8 +94,9 @@ export async function seedDatabase(): Promise<{ seeded: boolean; version: number
     [db.questions, db.flashcards, db.decks, db.revisionSheets, db.diagrams, db.settings],
     async () => {
       await db.questions.bulkPut(SEED_QUESTIONS);
-      await db.flashcards.bulkPut(FLASHCARDS);
-      await db.decks.bulkPut(buildDecks(FLASHCARDS));
+      const allCards = [...FLASHCARDS, ...FLASHCARD_BATCHES.flatMap((b) => b.cards)];
+      await db.flashcards.bulkPut(allCards);
+      await db.decks.bulkPut(buildDecks(allCards));
       await db.revisionSheets.bulkPut(REVISION_SHEETS);
       await db.diagrams.bulkPut(DIAGRAMS);
       const current = await db.settings.get('settings');

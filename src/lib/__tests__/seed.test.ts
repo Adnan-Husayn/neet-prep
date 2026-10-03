@@ -10,10 +10,14 @@ import { PHYSICS_MORE_QUESTIONS } from '@/data/questions/physics-more';
 import { CHEMISTRY_MORE_QUESTIONS } from '@/data/questions/chemistry-more';
 import { BOTANY_MORE_QUESTIONS } from '@/data/questions/botany-more';
 import { ZOOLOGY_MORE_QUESTIONS } from '@/data/questions/zoology-more';
+import { FLASHCARD_BATCHES } from '@/data/flashcardBatches';
 import { clearSeedForTests, seedDatabase, SEED_VERSION } from '../seed';
 import type { AppSettings } from '@/types/settings';
 
 const TOTAL_QUESTIONS = SEED_QUESTIONS.length; // 1245: 15 for each of the 83 syllabus chapters
+const BATCH_CARDS = FLASHCARD_BATCHES.flatMap((b) => b.cards);
+const TOTAL_CARDS = 120 + BATCH_CARDS.length; // 120 original + the batches
+const TOTAL_DECKS = 12 + new Set(BATCH_CARDS.map((c) => c.deckId)).size;
 
 const settingsRow = {
   id: 'settings',
@@ -53,8 +57,8 @@ describe('seedDatabase', () => {
     expect(r.version).toBe(SEED_VERSION);
     expect(await counts()).toEqual({
       questions: TOTAL_QUESTIONS,
-      flashcards: 120,
-      decks: 12,
+      flashcards: TOTAL_CARDS,
+      decks: TOTAL_DECKS,
       sheets: 12,
       diagrams: 4,
     });
@@ -121,7 +125,32 @@ describe('seedDatabase', () => {
     const after = await db.flashcards.get(card.id);
     expect(after).toMatchObject({ status: 'review', repetitions: 4, intervalDays: 12, easeFactor: 2.1 });
     expect(await db.decks.get('deck-mine')).toBeDefined();
-    expect((await counts()).flashcards).toBe(120);
-    expect((await counts()).decks).toBe(13);
+    // The batches arrive as new cards and decks next to the student's own deck.
+    expect((await counts()).flashcards).toBe(TOTAL_CARDS);
+    expect((await counts()).decks).toBe(TOTAL_DECKS + 1);
+  });
+
+  it('upgrading from v3 adds only the new flashcard batches and never re-adds deleted cards', async () => {
+    await seedDatabase();
+    // An install at v3 has the original 12 decks only.
+    await db.flashcards.bulkDelete(BATCH_CARDS.map((c) => c.id));
+    await db.decks.bulkDelete([...new Set(BATCH_CARDS.map((c) => c.deckId))]);
+    const original = (await db.flashcards.toArray())[0]!;
+    await db.flashcards.update(original.id, { status: 'review', repetitions: 3, intervalDays: 8 });
+    const settings = (await db.settings.get('settings'))!;
+    await db.settings.put({ ...settings, seedVersion: 3 });
+
+    await seedDatabase();
+    expect((await counts()).flashcards).toBe(TOTAL_CARDS);
+    expect((await counts()).decks).toBe(TOTAL_DECKS);
+    expect(await db.flashcards.get(original.id)).toMatchObject({ status: 'review', repetitions: 3, intervalDays: 8 });
+
+    // The student deletes a batch card and studies another; a later run (same version) changes nothing.
+    const [gone, kept] = BATCH_CARDS;
+    await db.flashcards.delete(gone!.id);
+    await db.flashcards.update(kept!.id, { status: 'review', repetitions: 2 });
+    expect((await seedDatabase()).seeded).toBe(false);
+    expect(await db.flashcards.get(gone!.id)).toBeUndefined();
+    expect(await db.flashcards.get(kept!.id)).toMatchObject({ status: 'review', repetitions: 2 });
   });
 });

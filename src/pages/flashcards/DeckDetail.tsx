@@ -15,7 +15,9 @@ import SaveButton from '@/components/library/SaveButton';
 import { CardEditorDialog } from '@/components/flashcards/CardEditorDialog';
 import type { StudyQueue } from '@/lib/srs';
 import { cn } from '@/lib/utils';
-import { ArrowLeft, Pencil, Play, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowLeft, Pencil, Play, Plus, Search, Sliders, Trash2 } from 'lucide-react';
+import { CustomStudyDialog } from '@/components/flashcards/CustomStudyDialog';
+import { DeckOptionsDialog } from '@/components/flashcards/DeckOptionsDialog';
 import type { Flashcard } from '@/types/content';
 
 /**
@@ -35,6 +37,8 @@ export default function DeckDetail() {
 
   const [cardDialog, setCardDialog] = useState<{ open: boolean; editing: Flashcard | null }>({ open: false, editing: null });
   const [deckDialog, setDeckDialog] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [customOpen, setCustomOpen] = useState(false);
   const [confirmDeleteDeck, setConfirmDeleteDeck] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
 
@@ -90,6 +94,12 @@ export default function DeckDetail() {
           </Button>
           <Button variant="outline" onClick={() => navigate(`/flashcards/browse?q=${encodeURIComponent(`deck:"${deck.name}"`)}`)}>
             <Search className="mr-2 h-4 w-4" aria-hidden /> Browse
+          </Button>
+          <Button variant="outline" onClick={() => setCustomOpen(true)}>
+            <Sliders className="mr-2 h-4 w-4" aria-hidden /> Custom study
+          </Button>
+          <Button variant="outline" onClick={() => setOptionsOpen(true)}>
+            Options{deck.options ? ' •' : ''}
           </Button>
           <Button variant="ghost" size="icon" onClick={() => setDeckDialog(true)} aria-label="Rename deck">
             <Pencil className="h-4 w-4" aria-hidden />
@@ -160,6 +170,9 @@ export default function DeckDetail() {
         defaultDeckId={deckId}
         onClose={() => setCardDialog({ open: false, editing: null })}
       />
+
+      <DeckOptionsDialog open={optionsOpen} deck={deck} onClose={() => setOptionsOpen(false)} />
+      <CustomStudyDialog open={customOpen} onClose={() => setCustomOpen(false)} base={{ deckId }} />
 
       <DeckRenameDialog
         open={deckDialog}

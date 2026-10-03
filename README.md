@@ -7,7 +7,7 @@ There is no backend and no account server. Everything (attempts, mocks,
 flashcards, notes, stats) lives in the browser's IndexedDB on the device.
 The build is a static site that installs as a PWA and works offline.
 
-**Features:** full NMC NEET (UG) 2024 syllabus tracker (83 chapters: 28 Physics, 23 Chemistry, 17 Botany, 15 Zoology; 15 built-in practice questions for every chapter; flashcards and revision sheets cover the 12 starter chapters; PYQs can be imported into any chapter), question engine (8 practice modes), PYQ Vault
+**Features:** full NMC NEET (UG) 2024 syllabus tracker (83 chapters: 28 Physics, 23 Chemistry, 17 Botany, 15 Zoology; 15 built-in practice questions for every chapter; 10 flashcards for every chapter (830 in all) and revision sheets for the 12 starter chapters; PYQs can be imported into any chapter), question engine (8 practice modes), PYQ Vault
 (import only), NTA-style mocks (+4 / −1 / 0, 180 Qs, 720 marks), Anki-style
 flashcards with Anki (.apkg / text) import, revision, diagrams, mistake book, notes, analytics, streaks with a
 weekly freeze, achievements, planner, focus timer, calendar, recommendations,
@@ -149,12 +149,23 @@ Two things come back on a schedule instead of "whenever":
   - Forgetting a review card is a lapse: ease −20%, relearning step (10 min), and the interval resets. A card with 8 lapses is flagged a leech.
   - Each answer button shows when the card will return ("1m", "10m", "4d"). Every number above is editable in **Settings → Flashcard scheduling**; the defaults are Anki's.
   - A card counts as mastered once its interval reaches 21 days.
-  - Not implemented from Anki: FSRS, per-deck option presets, suspend/bury, and Anki's daily new/review counters (the daily limits apply per study session).
+  - Daily limits are real per-day limits: new cards introduced and reviews answered today are counted from the review log, across study sessions.
+  - Not implemented from Anki: FSRS, option presets shared between decks (each deck can have its own options), image/audio media and rich text formatting.
 - **Mistake Book questions.** A wrong answer makes the mistake due tomorrow. Answer it
   correctly when it is due and it comes back 6 days later, then further out; miss it and it
   returns tomorrow. Two correct answers on separate days still resolves it. The **Mistakes**
   practice mode, the Mistake Book ("N due for review today") and the dashboard all show only
   what is due. Mistakes saved before this feature existed are treated as due immediately.
+
+## Flashcards, Anki style
+
+- **Study:** Space shows the answer (then answers Good), 1–4 rate. Z undoes, E edits, `*` marks, `@` suspends, `!` buries until tomorrow, `-` buries the whole note, Ctrl+1–4 sets a colour flag. Other cards of the same note (a reversed pair, other cloze deletions) are buried after you answer one.
+- **Decks:** chapter decks are grouped by subject; imported and own decks form a tree from `Parent::Child` names. Study any level (a subject, a parent deck, one deck).
+- **Per-deck options:** Options on a deck's page sets its own daily limits and scheduler options; empty fields follow **Settings → Flashcard scheduling**.
+- **Custom study:** raise today's new/review limit, study ahead N days, or review the cards you forgot in the last N days, without changing any setting.
+- **Browse** (Flashcards → Browse): search every card with Anki's syntax (`deck:Physics tag:formula is:due prop:ivl>=21 -is:suspended flag:1 "exact phrase"`, `or`, parentheses), sort by any column, select many, then suspend, mark, flag, tag, move, forget (reset to new) or delete. Add cards as Basic, Basic (and reversed) or Cloze (`{{c1::answer}}`; one card per number).
+- **Stats** (Flashcards → Stats): today's answers and streak, true retention (young/mature), card counts by state, reviews per day, a 30-day forecast, interval and ease distributions; filter by deck.
+- **Leeches:** a card forgotten 8 times is flagged (or suspended, if you choose that in the options).
 
 ## Importing flashcards from Anki
 

@@ -12,6 +12,7 @@ const PAGES = [
   { name: 'syllabus', url: '/#/syllabus' },
   { name: 'flashcards', url: '/#/flashcards' },
   { name: 'flashcard browser', url: '/#/flashcards/browse' },
+  { name: 'flashcard stats', url: '/#/flashcards/stats' },
   { name: 'notes', url: '/#/notes' },
   { name: 'analytics', url: '/#/analytics' },
   { name: 'planner', url: '/#/planner' },

@@ -149,6 +149,14 @@ export interface ReviewLogEntry {
   durationMs: number;
 }
 
+/** Optional per-deck settings; anything unset falls back to the global flashcard settings. */
+export interface DeckOptions {
+  newPerDay?: number;
+  maxReviews?: number;
+  /** A complete set of Anki scheduler options for this deck. */
+  anki?: import('@/lib/ankiSched').AnkiOptions;
+}
+
 export interface Deck {
   id: string;
   name: string;
@@ -159,6 +167,7 @@ export interface Deck {
   cardIds: string[];
   isDefault: boolean;
   createdAt: string;
+  options?: DeckOptions;
 }
 
 export interface RevisionSection {

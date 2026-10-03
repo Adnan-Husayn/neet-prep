@@ -13,7 +13,8 @@ import { recordFlashcardsAggregate } from '@/lib/aggregates';
 import { markSearchIndexDirty } from '@/lib/searchIndex';
 import { defaultSettings } from '@/lib/onboarding';
 import { addDaysToKey, toLocalDateKey } from '@/lib/time';
-import type { Deck, Flashcard, ReviewLogEntry, Subject } from '@/types/content';
+import { decksInScope, type StudyScope } from '@/lib/studyScope';
+import type { Deck, DeckOptions, Flashcard, ReviewLogEntry, Subject } from '@/types/content';
 
 export type NoteType = 'basic' | 'reversed' | 'cloze';
 
@@ -53,13 +54,15 @@ interface FlashcardsState {
   loaded: boolean;
   load: () => Promise<void>;
   /** Today's queue across all decks (or one deck), honouring daily limits. */
-  queueFor: (deckId?: string) => Promise<StudyQueue>;
+  queueFor: (scope?: string | StudyScope) => Promise<StudyQueue>;
   /** Scheduler options (Anki-style), with defaults filled in. */
-  ankiOptions: () => Promise<AnkiOptions>;
+  ankiOptions: (deckId?: string) => Promise<AnkiOptions>;
+  /** Set (or with null clear) a deck's own limits and scheduler options. */
+  setDeckOptions: (deckId: string, options: DeckOptions | null) => Promise<void>;
   importAnki: (file: File, opts: { keepProgress: boolean; deckName: string }) => Promise<AnkiImportResult>;
   countsFor: (deckId: string) => { new: number; due: number; mastered: number; total: number };
   /** How many new cards were introduced and reviews answered today (for the daily limits). */
-  todayCounts: () => Promise<{ newDone: number; reviewsDone: number }>;
+  todayCounts: (deckId?: string) => Promise<{ newDone: number; reviewsDone: number }>;
   review: (cardId: string, rating: SrsRating, durationMs?: number) => Promise<UndoToken | null>;
   undo: (token: UndoToken) => Promise<Flashcard | null>;
   setSuspended: (ids: string[], on: boolean) => Promise<void>;
@@ -145,20 +148,40 @@ export const useFlashcards = create<FlashcardsState>()((set, get) => ({
     await refresh(set);
   },
 
-  async queueFor(deckId) {
+  async queueFor(scopeArg) {
+    const scope: StudyScope = typeof scopeArg === 'string' ? { deckId: scopeArg } : scopeArg ?? {};
     const settings = (await db.settings.get('settings')) ?? defaultSettings();
-    const cards = get().cards.filter((c) => !deckId || c.deckId === deckId);
-    // Daily limits count what was already done today (all decks), like Anki.
-    const done = await get().todayCounts();
+    const { decks, cards: all } = get();
+    const inScope = new Set(decksInScope(decks, scope).map((d) => d.id));
+    const cards = all.filter((c) => (scope.deckId || scope.group ? inScope.has(c.deckId) : true));
+    const todayKey = toLocalDateKey(new Date());
+
+    // "Review forgotten cards": cards answered Again as reviews in the last N days.
+    if (scope.forgottenDays) {
+      const since = toLocalDateKey(new Date(Date.now() - scope.forgottenDays * 86_400_000));
+      const lapsed = new Set(
+        (await db.reviewLog.where('day').aboveOrEqual(since).toArray())
+          .filter((e) => e.kind === 'review' && e.rating === 'again')
+          .map((e) => e.cardId),
+      );
+      const reviews = cards.filter((c) => lapsed.has(c.id) && !isHidden(c, todayKey));
+      return { reviews, newCards: [], queue: reviews };
+    }
+
+    // A single deck can have its own limits; otherwise the global ones apply to everything studied.
+    const own = scope.deckId ? decks.find((d) => d.id === scope.deckId)?.options : undefined;
+    const done = await get().todayCounts(own ? scope.deckId : undefined);
     return buildQueue(cards, {
-      newPerDay: Math.max(0, settings.flashcardsNewPerDay - done.newDone),
-      maxReviews: Math.max(0, settings.flashcardsMaxReviews - done.reviewsDone),
-      todayKey: toLocalDateKey(new Date()),
+      newPerDay: Math.max(0, (own?.newPerDay ?? settings.flashcardsNewPerDay) - done.newDone + (scope.extraNew ?? 0)),
+      maxReviews: Math.max(0, (own?.maxReviews ?? settings.flashcardsMaxReviews) - done.reviewsDone + (scope.extraReviews ?? 0)),
+      todayKey,
+      aheadDays: scope.aheadDays,
     });
   },
 
-  async todayCounts() {
-    const entries = await db.reviewLog.where('day').equals(toLocalDateKey(new Date())).toArray();
+  async todayCounts(deckId) {
+    const entries = (await db.reviewLog.where('day').equals(toLocalDateKey(new Date())).toArray())
+      .filter((e) => !deckId || e.deckId === deckId);
     return {
       newDone: new Set(entries.filter((e) => e.kind === 'new').map((e) => e.cardId)).size,
       reviewsDone: entries.filter((e) => e.kind === 'review').length,
@@ -172,9 +195,20 @@ export const useFlashcards = create<FlashcardsState>()((set, get) => ({
     );
   },
 
-  async ankiOptions() {
+  async ankiOptions(deckId) {
     const settings = await db.settings.get('settings');
-    return resolveOptions(settings?.ankiOptions);
+    const deck = deckId ? get().decks.find((d) => d.id === deckId) ?? (await db.decks.get(deckId)) : undefined;
+    return resolveOptions(deck?.options?.anki ?? settings?.ankiOptions);
+  },
+
+  async setDeckOptions(deckId, options) {
+    const deck = await db.decks.get(deckId);
+    if (!deck) return;
+    const next: Deck = { ...deck };
+    if (options) next.options = options;
+    else delete next.options;
+    await db.decks.put(next);
+    set({ decks: get().decks.map((d) => (d.id === deckId ? next : d)) });
   },
 
   async review(cardId, rating, durationMs = 0) {
@@ -182,7 +216,7 @@ export const useFlashcards = create<FlashcardsState>()((set, get) => ({
     if (!card) return null;
     const now = new Date();
     const todayKey = toLocalDateKey(now);
-    const opts = await get().ankiOptions();
+    const opts = await get().ankiOptions(card.deckId);
     const kind = cardKind(card);
     const update = gradeAnki(card, rating, now, opts);
     let next: Flashcard = { ...card, ...update, lastReviewedAt: now.toISOString() };

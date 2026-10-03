@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -14,7 +14,8 @@ import {
 import type { Flashcard } from '@/types/content';
 import { isHidden, type SrsRating } from '@/lib/srs';
 import { toLocalDateKey } from '@/lib/time';
-import { cardKind, nextCard, previewIntervals, type AnkiOptions } from '@/lib/ankiSched';
+import { cardKind, nextCard, previewIntervals, resolveOptions, type AnkiOptions } from '@/lib/ankiSched';
+import { decksInScope, scopeFromParams, scopeTitle } from '@/lib/studyScope';
 
 const RATINGS: { id: SrsRating; key: string; label: string; hint: string; className: string }[] = [
   { id: 'again', key: '1', label: 'Again', hint: 'Forgot', className: 'border-red-500/50 hover:bg-red-500/10' },
@@ -42,6 +43,9 @@ interface HistoryEntry {
  */
 export default function StudySession() {
   const { deckId } = useParams();
+  const [searchParams] = useSearchParams();
+  const searchKey = searchParams.toString();
+  const scope = useMemo(() => scopeFromParams(deckId, new URLSearchParams(searchKey)), [deckId, searchKey]);
   const navigate = useNavigate();
   const load = useFlashcards((s) => s.load);
   const loaded = useFlashcards((s) => s.loaded);
@@ -69,8 +73,9 @@ export default function StudySession() {
   const [editing, setEditing] = useState(false);
   const shownAt = useRef(Date.now());
 
-  const deck = deckId ? decks.find((d) => d.id === deckId) : undefined;
-  const title = deck ? deck.name : 'All decks';
+  const title = scopeTitle(decks, scope);
+  const scoped = !!(scope.deckId || scope.group);
+  const scopeDeckIds = useMemo(() => new Set(decksInScope(decks, scope).map((d) => d.id)), [decks, scope]);
   const card: Flashcard | null = useMemo(
     () => (currentId ? cards.find((c) => c.id === currentId) ?? null : null),
     [cards, currentId],
@@ -82,14 +87,17 @@ export default function StudySession() {
     shownAt.current = Date.now();
   }, []);
 
-  const scopedCards = useCallback(
-    () => useFlashcards.getState().cards.filter((c) => !deckId || c.deckId === deckId),
-    [deckId],
-  );
+  // Read the store at call time: depending on `decks` here would restart the session
+  // every time the store reloads (start() itself reloads it).
+  const scopedCards = useCallback(() => {
+    const st = useFlashcards.getState();
+    const ids = new Set(decksInScope(st.decks, scope).map((d) => d.id));
+    return st.cards.filter((c) => !scoped || ids.has(c.deckId));
+  }, [scope, scoped]);
 
   const start = useCallback(async () => {
     await load();
-    const [q, opts] = await Promise.all([queueFor(deckId), ankiOptions()]);
+    const [q, opts] = await Promise.all([queueFor(scope), ankiOptions()]);
     const ids = [...q.reviews, ...q.newCards].map((c) => c.id);
     setOptions(opts);
     setPending(ids);
@@ -99,7 +107,7 @@ export default function StudySession() {
     setHistory([]);
     setDone(false);
     setReady(true);
-  }, [load, queueFor, ankiOptions, deckId, scopedCards, showCard]);
+  }, [load, queueFor, ankiOptions, scope, scopedCards, showCard]);
 
   useEffect(() => {
     void start();
@@ -107,8 +115,8 @@ export default function StudySession() {
 
   // Remaining counts, Anki-style: New · Learning · To review.
   const counts = useMemo(() => {
-    const scoped = cards.filter((c) => !deckId || c.deckId === deckId);
-    const byId = new Map(scoped.map((c) => [c.id, c]));
+    const inScope = cards.filter((c) => !scoped || scopeDeckIds.has(c.deckId));
+    const byId = new Map(inScope.map((c) => [c.id, c]));
     let n = 0;
     let r = 0;
     for (const id of pending) {
@@ -117,7 +125,7 @@ export default function StudySession() {
       if (c.status === 'new') n += 1;
       else r += 1;
     }
-    const l = scoped.filter((c) => {
+    const l = inScope.filter((c) => {
       const k = cardKind(c);
       return (
         (k === 'learning' || k === 'relearning') &&
@@ -126,13 +134,18 @@ export default function StudySession() {
       );
     }).length;
     return { new: n, learning: l, review: r };
-  }, [cards, pending, deckId, options]);
+  }, [cards, pending, scoped, scopeDeckIds, options]);
 
   const remaining = counts.new + counts.learning + counts.review;
   const progress = reviewed + remaining > 0 ? Math.round((reviewed / (reviewed + remaining)) * 100) : 0;
+  // Buttons show the intervals this card's deck would give (a deck can override the options).
+  const cardOptions = useMemo(() => {
+    const d = card ? decks.find((x) => x.id === card.deckId) : undefined;
+    return resolveOptions(d?.options?.anki ?? settings?.ankiOptions ?? options);
+  }, [card, decks, settings?.ankiOptions, options]);
   const previews = useMemo(
-    () => (card && flipped ? previewIntervals(card, new Date(), options) : null),
-    [card, flipped, options],
+    () => (card && flipped ? previewIntervals(card, new Date(), cardOptions) : null),
+    [card, flipped, cardOptions],
   );
 
   /** Move on after the current card left the queue (answered, suspended or buried). */

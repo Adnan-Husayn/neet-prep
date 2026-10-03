@@ -164,12 +164,14 @@ export interface StudyQueue {
  */
 export function buildQueue(
   cards: Flashcard[],
-  opts: { newPerDay: number; maxReviews: number; todayKey: string },
+  opts: { newPerDay: number; maxReviews: number; todayKey: string; aheadDays?: number },
 ): StudyQueue {
+  // "Study ahead": cards due within the next few days count as due too.
+  const dueKey = opts.aheadDays ? addDaysToKey(opts.todayKey, opts.aheadDays) : opts.todayKey;
   const due = cards
     .filter((c) => !isHidden(c, opts.todayKey))
     // Minute-level learning cards are picked up live by the session (ankiSched.nextCard).
-    .filter((c) => c.status !== 'new' && !(c.status === 'learning' && c.dueAt !== undefined) && isDue(c, opts.todayKey))
+    .filter((c) => c.status !== 'new' && !(c.status === 'learning' && c.dueAt !== undefined) && isDue(c, dueKey))
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id));
   const fresh = cards
     .filter((c) => c.status === 'new' && !isHidden(c, opts.todayKey))

@@ -263,3 +263,65 @@ describe('notes, tags and bulk actions', () => {
     expect((await store().queueFor()).newCards.map((x) => x.id)).toEqual(['a']);
   });
 });
+
+describe('study scopes and deck options', () => {
+  const deckRow = (id: string, name: string, o: Partial<Deck> = {}): Deck => ({ ...deck, id, name, ...o });
+
+  it('queues only the cards of a group of decks', async () => {
+    await seed([card('a', { deckId: 'd1' }), card('b', { deckId: 'd2' }), card('c', { deckId: 'd3' })]);
+    await db.decks.bulkPut([deckRow('d2', 'NEET::Bio'), deckRow('d3', 'Other')]);
+    await db.decks.put({ ...deck, name: 'NEET' });
+    await store().load();
+    expect((await store().queueFor({ group: 'deck:NEET' })).newCards.map((c) => c.id)).toEqual(['a', 'b']);
+    expect((await store().queueFor({ deckId: 'd3' })).newCards.map((c) => c.id)).toEqual(['c']);
+    expect((await store().queueFor('d2')).newCards.map((c) => c.id)).toEqual(['b']); // a plain deck id still works
+  });
+
+  it('custom study can raise today’s limits', async () => {
+    await seed([card('a'), card('b'), card('c')], { flashcardsNewPerDay: 1 });
+    expect((await store().queueFor()).newCards).toHaveLength(1);
+    await store().review('a', 'good');
+    expect((await store().queueFor()).newCards).toHaveLength(0);
+    expect((await store().queueFor({ extraNew: 5 })).newCards.map((c) => c.id)).toEqual(['b', 'c']);
+  });
+
+  it('study ahead brings in reviews due in the next days', async () => {
+    await seed([card('soon', { status: 'review', intervalDays: 5, repetitions: 2, dueDate: addDaysToKey(TODAY, 2) }), card('later', { status: 'review', intervalDays: 9, repetitions: 2, dueDate: addDaysToKey(TODAY, 6) })]);
+    expect((await store().queueFor()).reviews).toHaveLength(0);
+    expect((await store().queueFor({ aheadDays: 3 })).reviews.map((c) => c.id)).toEqual(['soon']);
+    expect((await store().queueFor({ aheadDays: 7 })).reviews).toHaveLength(2);
+  });
+
+  it('review forgotten cards finds the ones answered Again as reviews recently', async () => {
+    const rev = (id: string) => card(id, { status: 'review', intervalDays: 10, repetitions: 3, dueDate: addDaysToKey(TODAY, 5) });
+    await seed([rev('forgot'), rev('fine'), rev('hidden')]);
+    await store().review('forgot', 'again');
+    await store().review('fine', 'good');
+    await store().review('hidden', 'again');
+    await store().setSuspended(['hidden'], true);
+    const q = await store().queueFor({ forgottenDays: 1 });
+    expect(q.reviews.map((c) => c.id)).toEqual(['forgot']);
+    expect(q.newCards).toEqual([]);
+  });
+
+  it('a deck with its own options uses its own daily limit and counts, and its own scheduler', async () => {
+    await seed([card('a'), card('b'), card('c'), card('x', { deckId: 'd2' }), card('y', { deckId: 'd2' })], { flashcardsNewPerDay: 5 });
+    await db.decks.put(deckRow('d2', 'Second'));
+    await store().load();
+    await store().setDeckOptions('d1', { newPerDay: 1, anki: { ...(await store().ankiOptions()), learnSteps: [5, 30] } });
+    expect((await store().queueFor('d1')).newCards).toHaveLength(1);
+    expect((await store().queueFor('d2')).newCards).toHaveLength(2); // still the global limit
+    await store().review('a', 'good');
+    expect((await store().queueFor('d1')).newCards).toHaveLength(0);
+    expect((await store().queueFor('d2')).newCards).toHaveLength(2);
+    // The deck's own learning steps applied: Good moved to the second step, 30 minutes.
+    const a = (await db.flashcards.get('a'))!;
+    expect(Math.round((a.dueAt! - Date.now()) / 60_000)).toBe(30);
+    expect((await store().todayCounts('d1')).newDone).toBe(1);
+    expect((await store().todayCounts('d2')).newDone).toBe(0);
+
+    await store().setDeckOptions('d1', null);
+    expect('options' in (await db.decks.get('d1'))!).toBe(false);
+    expect((await store().queueFor('d1')).newCards.length).toBeGreaterThan(0);
+  });
+});

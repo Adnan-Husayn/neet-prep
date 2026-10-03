@@ -12,6 +12,7 @@ const PAGES = [
   '/#/syllabus',
   '/#/flashcards',
   '/#/flashcards/browse',
+  '/#/flashcards/stats',
   '/#/notes',
   '/#/analytics',
   '/#/planner',

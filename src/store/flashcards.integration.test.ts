@@ -184,3 +184,82 @@ describe('siblings and leeches', () => {
     expect(await db.flashcards.get('l2')).toMatchObject({ leech: true, suspended: true });
   });
 });
+
+describe('notes, tags and bulk actions', () => {
+  it('a basic note is one card; a reversed note two that share a noteId and tags', async () => {
+    await seed([]);
+    const one = await store().createNote({ deckId: 'd1', type: 'basic', front: 'Q', back: 'A', tags: ['x', 'X', ' y z '] });
+    expect(one).toHaveLength(1);
+    expect((await db.flashcards.get(one[0]!))!.tags).toEqual(['x', 'y_z']);
+
+    const two = await store().createNote({ deckId: 'd1', type: 'reversed', front: 'Front', back: 'Back' });
+    expect(two).toHaveLength(2);
+    const [a, b] = (await db.flashcards.bulkGet(two)) as Flashcard[];
+    expect(a!.noteId).toBe(b!.noteId);
+    expect([a!.front, b!.front].sort()).toEqual(['Back', 'Front']);
+    expect(a!.tags).toBeUndefined();
+    expect((await db.decks.get('d1'))!.cardIds).toEqual(expect.arrayContaining([...one, ...two]));
+  });
+
+  it('a cloze note makes one card per deletion, hiding only that one, and shares the extra text', async () => {
+    await seed([]);
+    const ids = await store().createNote({
+      deckId: 'd1', type: 'cloze', front: 'The {{c1::heart}} pumps {{c2::blood}} through {{c1::vessels}}.', back: 'Circulation',
+    });
+    expect(ids).toHaveLength(2);
+    const cards = (await db.flashcards.bulkGet(ids)) as Flashcard[];
+    const c1 = cards.find((c) => c.front === 'The [...] pumps blood through [...].')!;
+    const c2 = cards.find((c) => c.front === 'The heart pumps [...] through vessels.')!;
+    expect(c1.back).toBe('The heart pumps blood through vessels.\n\nCirculation');
+    expect(c2.back).toContain('blood');
+    expect(c1.noteId).toBe(c2.noteId);
+  });
+
+  it('refuses a cloze note without deletions and a basic note with an empty side', async () => {
+    await seed([]);
+    expect(await store().createNote({ deckId: 'd1', type: 'cloze', front: 'no deletion', back: '' })).toEqual([]);
+    expect(await store().createNote({ deckId: 'd1', type: 'basic', front: 'Q', back: '  ' })).toEqual([]);
+    expect(await db.flashcards.count()).toBe(0);
+  });
+
+  it('adds and removes tags on many cards at once', async () => {
+    await seed([card('a', { tags: ['keep', 'old'] }), card('b')]);
+    await store().setTags(['a', 'b'], { add: ['new'], remove: ['OLD'] });
+    expect((await db.flashcards.get('a'))!.tags).toEqual(['keep', 'new']);
+    expect((await db.flashcards.get('b'))!.tags).toEqual(['new']);
+    await store().setTags(['a', 'b'], { remove: ['keep', 'new'] });
+    expect('tags' in (await db.flashcards.get('a'))!).toBe(false);
+  });
+
+  it('edits text and tags together', async () => {
+    await seed([card('a')]);
+    await store().updateCard('a', { front: '  New front ', back: 'New back', tags: ['t1'] });
+    expect(await db.flashcards.get('a')).toMatchObject({ front: 'New front', back: 'New back', tags: ['t1'] });
+  });
+
+  it('moves and deletes cards while keeping the decks’ card lists right', async () => {
+    await seed([card('a'), card('b'), card('c')]);
+    await db.decks.put({ ...deck, cardIds: ['a', 'b', 'c'] });
+    await db.decks.put({ ...deck, id: 'd2', name: 'Two', cardIds: [] });
+    await store().load();
+    await store().moveCards(['a', 'b'], 'd2');
+    expect((await db.flashcards.get('a'))!.deckId).toBe('d2');
+    expect((await db.decks.get('d1'))!.cardIds).toEqual(['c']);
+    expect((await db.decks.get('d2'))!.cardIds).toEqual(['a', 'b']);
+    await store().deleteCards(['b', 'c']);
+    expect(await db.flashcards.count()).toBe(1);
+    expect((await db.decks.get('d1'))!.cardIds).toEqual([]);
+    expect((await db.decks.get('d2'))!.cardIds).toEqual(['a']);
+    expect(store().cards.map((c) => c.id)).toEqual(['a']);
+  });
+
+  it('forgetting a card turns it back into a new card', async () => {
+    await seed([card('a', { status: 'review', intervalDays: 30, repetitions: 8, lapses: 3, leech: true, easeFactor: 1.8, dueDate: addDaysToKey(TODAY, 30) })]);
+    await store().resetProgress(['a']);
+    const c = (await db.flashcards.get('a'))!;
+    expect(c).toMatchObject({ status: 'new', intervalDays: 0, repetitions: 0, easeFactor: 2.5, dueDate: TODAY });
+    expect('lapses' in c).toBe(false);
+    expect('leech' in c).toBe(false);
+    expect((await store().queueFor()).newCards.map((x) => x.id)).toEqual(['a']);
+  });
+});

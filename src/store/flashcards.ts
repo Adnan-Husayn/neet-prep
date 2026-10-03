@@ -8,11 +8,27 @@ import { buildQueue, deckCounts, isDue, isHidden, type SrsRating, type StudyQueu
 import { cardKind, gradeAnki, resolveOptions, type AnkiOptions } from '@/lib/ankiSched';
 import { parseAnkiFile } from '@/lib/anki/importAnki';
 import { openSqliteBrowser } from '@/lib/anki/sqliteBrowser';
+import { clozeNumbers, renderCloze } from '@/lib/anki/text';
 import { recordFlashcardsAggregate } from '@/lib/aggregates';
 import { markSearchIndexDirty } from '@/lib/searchIndex';
 import { defaultSettings } from '@/lib/onboarding';
 import { addDaysToKey, toLocalDateKey } from '@/lib/time';
 import type { Deck, Flashcard, ReviewLogEntry, Subject } from '@/types/content';
+
+export type NoteType = 'basic' | 'reversed' | 'cloze';
+
+/** Trim, drop spaces inside tags and de-duplicate (case-insensitively). */
+export function normaliseTags(tags: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of tags) {
+    const t = raw.trim().replace(/\s+/g, '_');
+    if (!t || seen.has(t.toLowerCase())) continue;
+    seen.add(t.toLowerCase());
+    out.push(t);
+  }
+  return out;
+}
 
 export interface AnkiImportResult {
   decks: number;
@@ -56,8 +72,18 @@ interface FlashcardsState {
   deleteDeck: (id: string) => Promise<void>;
   createCard: (input: {
     deckId: string; front: string; back: string; subject?: Subject; chapter?: string; topic?: string;
+    tags?: string[];
   }) => Promise<string>;
-  updateCard: (id: string, patch: { front: string; back: string }) => Promise<void>;
+  updateCard: (id: string, patch: { front: string; back: string; tags?: string[] }) => Promise<void>;
+  /** Add a note: one card (basic), two (reversed) or one per cloze deletion. Returns the new card ids. */
+  createNote: (input: {
+    deckId: string; type: NoteType; front: string; back: string; tags?: string[];
+  }) => Promise<string[]>;
+  setTags: (ids: string[], change: { add?: string[]; remove?: string[] }) => Promise<void>;
+  moveCards: (ids: string[], deckId: string) => Promise<void>;
+  deleteCards: (ids: string[]) => Promise<void>;
+  /** "Forget": turn cards back into new cards, clearing their history on the card. */
+  resetProgress: (ids: string[]) => Promise<void>;
   deleteCard: (id: string) => Promise<void>;
   moveCard: (cardId: string, deckId: string) => Promise<void>;
   createFromQuestion: (deckId: string, questionId: string) => Promise<string | null>;
@@ -97,9 +123,10 @@ async function mutate(
 /** Drop keys that a scheduling update cleared, so IndexedDB doesn't keep stale fields. */
 function pruned(card: Flashcard): Flashcard {
   const out = { ...card };
-  for (const k of ['dueAt', 'step', 'relearning', 'leech', 'suspended', 'buriedUntil', 'flag', 'marked'] as const) {
+  for (const k of ['dueAt', 'step', 'relearning', 'leech', 'suspended', 'buriedUntil', 'flag', 'marked', 'tags'] as const) {
     if (out[k] === undefined || out[k] === false) delete out[k];
   }
+  if (out.tags && out.tags.length === 0) delete out.tags;
   return out;
 }
 
@@ -317,6 +344,7 @@ export const useFlashcards = create<FlashcardsState>()((set, get) => ({
       subject: input.subject,
       chapter: input.chapter,
       topic: input.topic,
+      ...(input.tags && normaliseTags(input.tags).length > 0 ? { tags: normaliseTags(input.tags) } : {}),
       easeFactor: 2.5,
       intervalDays: 0,
       repetitions: 0,
@@ -333,8 +361,105 @@ export const useFlashcards = create<FlashcardsState>()((set, get) => ({
   },
 
   async updateCard(id, patch) {
-    await db.flashcards.update(id, { front: patch.front.trim(), back: patch.back.trim() });
+    await mutate(get, set, [id], (c) => ({
+      ...c,
+      front: patch.front.trim(),
+      back: patch.back.trim(),
+      ...(patch.tags !== undefined ? { tags: normaliseTags(patch.tags) } : {}),
+    }));
+  },
+
+  async createNote(input) {
+    const front = input.front.trim();
+    const back = input.back.trim();
+    const tags = normaliseTags(input.tags ?? []);
+    const pairs: { front: string; back: string }[] = [];
+    if (input.type === 'cloze') {
+      for (const n of clozeNumbers(front)) {
+        const answer = renderCloze(front, n, true);
+        pairs.push({ front: renderCloze(front, n, false), back: back ? `${answer}\n\n${back}` : answer });
+      }
+    } else if (front && back) {
+      pairs.push({ front, back });
+      if (input.type === 'reversed') pairs.push({ front: back, back: front });
+    }
+    if (pairs.length === 0) return [];
+    const noteId = crypto.randomUUID();
+    const today = toLocalDateKey(new Date());
+    const base = Math.max(0, ...get().cards.map((c) => c.position ?? 0)) + 1;
+    const created: Flashcard[] = pairs.map((p, i) => ({
+      id: crypto.randomUUID(),
+      noteId,
+      deckId: input.deckId,
+      front: p.front,
+      back: p.back,
+      ...(tags.length > 0 ? { tags } : {}),
+      easeFactor: 2.5,
+      intervalDays: 0,
+      repetitions: 0,
+      dueDate: today,
+      status: 'new' as const,
+      lastReviewedAt: null,
+      position: base + i,
+    }));
+    await db.transaction('rw', [db.flashcards, db.decks], async () => {
+      await db.flashcards.bulkAdd(created);
+      const deck = await db.decks.get(input.deckId);
+      if (deck) await db.decks.update(deck.id, { cardIds: [...deck.cardIds, ...created.map((c) => c.id)] });
+    });
     await refresh(set);
+    return created.map((c) => c.id);
+  },
+
+  async setTags(ids, change) {
+    const remove = new Set((change.remove ?? []).map((t) => t.toLowerCase()));
+    await mutate(get, set, ids, (c) => {
+      const kept = (c.tags ?? []).filter((t) => !remove.has(t.toLowerCase()));
+      const tags = normaliseTags([...kept, ...(change.add ?? [])]);
+      return { ...c, tags: tags.length > 0 ? tags : undefined };
+    });
+  },
+
+  async moveCards(ids, deckId) {
+    await db.transaction('rw', [db.flashcards, db.decks], async () => {
+      const rows = (await db.flashcards.bulkGet(ids)).filter((c): c is Flashcard => !!c && c.deckId !== deckId);
+      if (rows.length === 0) return;
+      await db.flashcards.bulkPut(rows.map((c) => ({ ...c, deckId })));
+      const moved = new Set(rows.map((c) => c.id));
+      for (const deck of await db.decks.toArray()) {
+        const without = deck.cardIds.filter((x) => !moved.has(x));
+        const next = deck.id === deckId ? [...without, ...rows.map((c) => c.id)] : without;
+        if (next.length !== deck.cardIds.length || deck.id === deckId) await db.decks.update(deck.id, { cardIds: next });
+      }
+    });
+    await refresh(set);
+  },
+
+  async deleteCards(ids) {
+    const gone = new Set(ids);
+    await db.transaction('rw', [db.flashcards, db.decks], async () => {
+      await db.flashcards.bulkDelete(ids);
+      for (const deck of await db.decks.toArray()) {
+        if (deck.cardIds.some((x) => gone.has(x))) {
+          await db.decks.update(deck.id, { cardIds: deck.cardIds.filter((x) => !gone.has(x)) });
+        }
+      }
+    });
+    await refresh(set);
+  },
+
+  async resetProgress(ids) {
+    const position = Math.max(0, ...get().cards.map((c) => c.position ?? 0)) + 1;
+    const today = toLocalDateKey(new Date());
+    await mutate(get, set, ids, (c) => {
+      const next: Flashcard = {
+        ...c, status: 'new', easeFactor: 2.5, intervalDays: 0, repetitions: 0, dueDate: today,
+        lastReviewedAt: null, lapses: undefined, position,
+      };
+      delete next.lapses;
+      delete next.leech;
+      return next;
+    });
   },
 
   async deleteCard(id) {

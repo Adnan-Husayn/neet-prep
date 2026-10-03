@@ -10,14 +10,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
 import { useFlashcards } from '@/store/flashcards';
 import SaveButton from '@/components/library/SaveButton';
+import { CardEditorDialog } from '@/components/flashcards/CardEditorDialog';
 import type { StudyQueue } from '@/lib/srs';
 import { cn } from '@/lib/utils';
-import { ArrowLeft, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Pencil, Play, Plus, Search, Trash2 } from 'lucide-react';
 import type { Flashcard } from '@/types/content';
 
 /**
@@ -31,10 +29,7 @@ export default function DeckDetail() {
   const loaded = useFlashcards((s) => s.loaded);
   const decks = useFlashcards((s) => s.decks);
   const cards = useFlashcards((s) => s.cards);
-  const createCard = useFlashcards((s) => s.createCard);
-  const updateCard = useFlashcards((s) => s.updateCard);
   const deleteCard = useFlashcards((s) => s.deleteCard);
-  const moveCard = useFlashcards((s) => s.moveCard);
   const updateDeck = useFlashcards((s) => s.updateDeck);
   const deleteDeck = useFlashcards((s) => s.deleteDeck);
 
@@ -92,6 +87,9 @@ export default function DeckDetail() {
           </Button>
           <Button variant="outline" onClick={() => setCardDialog({ open: true, editing: null })}>
             <Plus className="mr-2 h-4 w-4" aria-hidden /> Add card
+          </Button>
+          <Button variant="outline" onClick={() => navigate(`/flashcards/browse?q=${encodeURIComponent(`deck:"${deck.name}"`)}`)}>
+            <Search className="mr-2 h-4 w-4" aria-hidden /> Browse
           </Button>
           <Button variant="ghost" size="icon" onClick={() => setDeckDialog(true)} aria-label="Rename deck">
             <Pencil className="h-4 w-4" aria-hidden />
@@ -156,21 +154,11 @@ export default function DeckDetail() {
         </div>
       )}
 
-      <CardDialog
+      <CardEditorDialog
         open={cardDialog.open}
         editing={cardDialog.editing}
-        decks={decks}
-        currentDeckId={deckId}
+        defaultDeckId={deckId}
         onClose={() => setCardDialog({ open: false, editing: null })}
-        onSave={async (front, back, targetDeckId) => {
-          if (cardDialog.editing) {
-            await updateCard(cardDialog.editing.id, { front, back });
-            if (targetDeckId !== deckId) await moveCard(cardDialog.editing.id, targetDeckId);
-          } else {
-            await createCard({ deckId: targetDeckId, front, back });
-          }
-          setCardDialog({ open: false, editing: null });
-        }}
       />
 
       <DeckRenameDialog
@@ -211,60 +199,6 @@ function StatusBadge({ status }: { status: Flashcard['status'] }) {
     <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium capitalize', styles[status])}>
       {status}
     </span>
-  );
-}
-
-function CardDialog({ open, editing, decks, currentDeckId, onClose, onSave }: {
-  open: boolean;
-  editing: Flashcard | null;
-  decks: { id: string; name: string }[];
-  currentDeckId: string;
-  onClose: () => void;
-  onSave: (front: string, back: string, deckId: string) => Promise<void>;
-}) {
-  const [front, setFront] = useState('');
-  const [back, setBack] = useState('');
-  const [targetDeck, setTargetDeck] = useState(currentDeckId);
-
-  useEffect(() => {
-    if (open) {
-      setFront(editing?.front ?? '');
-      setBack(editing?.back ?? '');
-      setTargetDeck(editing?.deckId ?? currentDeckId);
-    }
-  }, [open, editing, currentDeckId]);
-
-  return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent>
-        <DialogHeader><DialogTitle>{editing ? 'Edit card' : 'New card'}</DialogTitle></DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="card-front">Front</Label>
-            <Textarea id="card-front" value={front} onChange={(e) => setFront(e.target.value)} rows={3} placeholder="Question or prompt" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="card-back">Back</Label>
-            <Textarea id="card-back" value={back} onChange={(e) => setBack(e.target.value)} rows={4} placeholder="Answer" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="card-deck">Deck</Label>
-            <Select value={targetDeck} onValueChange={(v) => setTargetDeck(v ?? currentDeckId)}>
-              <SelectTrigger id="card-deck"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {decks.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={() => void onSave(front, back, targetDeck)} disabled={!front.trim() || !back.trim()}>
-            {editing ? 'Save changes' : 'Add card'}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 

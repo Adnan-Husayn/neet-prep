@@ -11,6 +11,7 @@ const PAGES = [
   { name: 'practice', url: '/#/practice' },
   { name: 'syllabus', url: '/#/syllabus' },
   { name: 'flashcards', url: '/#/flashcards' },
+  { name: 'flashcard browser', url: '/#/flashcards/browse' },
   { name: 'notes', url: '/#/notes' },
   { name: 'analytics', url: '/#/analytics' },
   { name: 'planner', url: '/#/planner' },

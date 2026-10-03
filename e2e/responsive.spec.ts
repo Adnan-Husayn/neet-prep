@@ -4,7 +4,7 @@ import { freshLogin } from './helpers';
 /**
  * Phase 16: responsive polish — no horizontal overflow at 390px on key pages.
  */
-const PAGES = ['/#/', '/#/practice', '/#/syllabus', '/#/flashcards', '/#/notes', '/#/analytics', '/#/planner', '/#/settings'];
+const PAGES = ['/#/', '/#/practice', '/#/syllabus', '/#/flashcards', '/#/flashcards/browse', '/#/notes', '/#/analytics', '/#/planner', '/#/settings'];
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 

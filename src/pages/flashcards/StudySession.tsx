@@ -2,13 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Textarea } from '@/components/ui/textarea';
-import {
-  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
-} from '@/components/ui/dialog';
+import { CardEditorDialog } from '@/components/flashcards/CardEditorDialog';
 import { useFlashcards, type UndoToken } from '@/store/flashcards';
 import { useSettings } from '@/store/settings';
 import { cn } from '@/lib/utils';
@@ -57,7 +53,6 @@ export default function StudySession() {
   const bury = useFlashcards((s) => s.bury);
   const setFlag = useFlashcards((s) => s.setFlag);
   const setMarked = useFlashcards((s) => s.setMarked);
-  const updateCard = useFlashcards((s) => s.updateCard);
   const decks = useFlashcards((s) => s.decks);
   const cards = useFlashcards((s) => s.cards);
   const settings = useSettings((s) => s.settings);
@@ -71,7 +66,7 @@ export default function StudySession() {
   const [done, setDone] = useState(false);
   const [ready, setReady] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [editing, setEditing] = useState<{ front: string; back: string } | null>(null);
+  const [editing, setEditing] = useState(false);
   const shownAt = useRef(Date.now());
 
   const deck = deckId ? decks.find((d) => d.id === deckId) : undefined;
@@ -211,7 +206,7 @@ export default function StudySession() {
         else if (flipped && !done) void rate('good');
       } else if (e.key === 'z') void undoLast();
       else if (!card || done) return;
-      else if (e.key === 'e') { e.preventDefault(); setEditing({ front: card.front, back: card.back }); }
+      else if (e.key === 'e') { e.preventDefault(); setEditing(true); }
       else if (e.key === '*') void toggleMark();
       else if (e.key === '@') void suspendCard();
       else if (e.key === '!') void buryCard(false);
@@ -227,12 +222,6 @@ export default function StudySession() {
 
   const backTo = deckId ? `/flashcards/${deckId}` : '/flashcards';
   const unseenNew = scopedCards().filter((c) => c.status === 'new' && !isHidden(c, toLocalDateKey(new Date()))).length;
-
-  async function saveEdit() {
-    if (!card || !editing) return;
-    await updateCard(card.id, editing);
-    setEditing(null);
-  }
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6">
@@ -346,7 +335,7 @@ export default function StudySession() {
           )}
 
           <div className="mt-4 flex flex-wrap items-center justify-center gap-1" role="toolbar" aria-label="Card actions">
-            <Button variant="ghost" size="sm" onClick={() => setEditing({ front: card.front, back: card.back })} title="Edit this card (E)">
+            <Button variant="ghost" size="sm" onClick={() => setEditing(true)} title="Edit this card (E)">
               <Pencil className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Edit
             </Button>
             <Button variant="ghost" size="sm" onClick={() => void toggleMark()} aria-pressed={!!card.marked} title="Mark (*)">
@@ -365,29 +354,12 @@ export default function StudySession() {
         </>
       )}
 
-      <Dialog open={editing !== null} onOpenChange={(o) => { if (!o) setEditing(null); }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Edit card</DialogTitle>
-          </DialogHeader>
-          {editing && (
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-front">Front</Label>
-                <Textarea id="edit-front" rows={3} value={editing.front} onChange={(e) => setEditing({ ...editing, front: e.target.value })} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-back">Back</Label>
-                <Textarea id="edit-back" rows={4} value={editing.back} onChange={(e) => setEditing({ ...editing, back: e.target.value })} />
-              </div>
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
-            <Button onClick={() => void saveEdit()} disabled={!editing?.front.trim() || !editing?.back.trim()}>Save</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CardEditorDialog
+        open={editing && !!card}
+        editing={card}
+        defaultDeckId={card?.deckId ?? ''}
+        onClose={() => setEditing(false)}
+      />
     </div>
   );
 }

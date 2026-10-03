@@ -14,7 +14,7 @@ import { deckCounts, isHidden } from '@/lib/srs';
 import { toLocalDateKey } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { AnkiImportDialog } from '@/components/flashcards/AnkiImportDialog';
-import { Layers, Play, Plus, Upload } from 'lucide-react';
+import { Layers, Play, Plus, Search, Upload } from 'lucide-react';
 
 /**
  * Deck list (spec Section 13): per-deck new/due counts, study buttons,
@@ -60,6 +60,9 @@ export default function DeckList() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => navigate('browse')}>
+            <Search className="mr-2 h-4 w-4" aria-hidden /> Browse
+          </Button>
           <Button variant="outline" onClick={() => setImportOpen(true)}>
             <Upload className="mr-2 h-4 w-4" aria-hidden /> Import from Anki
           </Button>

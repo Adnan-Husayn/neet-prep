@@ -39,7 +39,7 @@ test.describe('flashcard session, Anki style', () => {
     }).toBe('true-1');
     await page.keyboard.press('e');
     await page.getByLabel('Front').fill('Edited front text');
-    await page.getByRole('button', { name: /^save$/i }).click();
+    await page.getByRole('button', { name: /save changes/i }).click();
     await expect(page.getByText('Edited front text')).toBeVisible();
     await expect(page.getByRole('dialog')).toBeHidden();
 

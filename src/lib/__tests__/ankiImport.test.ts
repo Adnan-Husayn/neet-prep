@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { parseAnkiFile } from '../anki/importAnki';
 import type { OpenSqlite } from '../anki/collection';
 import { clozeNumbers, htmlToText, parseDelimited, renderCloze } from '../anki/text';
-import { toLocalDateKey } from '../time';
 
 const open: OpenSqlite = async (bytes) => {
   const SQL = await initSqlJs();
@@ -67,7 +66,8 @@ describe.each([['anki-modern.apkg', 'current export (zstd, notetypes tables)'], 
       const kept = await parseAnkiFile(file, fixture(file), { keepProgress: true, deckName: 'x', now: NOW }, open);
       const review = kept.cards.find((c) => c.status === 'mastered')!;
       expect(review).toMatchObject({ intervalDays: 30, easeFactor: 2.3, repetitions: 9, lapses: 2 });
-      expect(review.dueDate > toLocalDateKey(NOW)).toBe(true);
+      // Fixture: collection created 2026-09-29, card due 5 days later (independent of today's date).
+      expect(review.dueDate >= '2026-10-03' && review.dueDate <= '2026-10-05').toBe(true);
       const learning = kept.cards.find((c) => c.status === 'learning')!;
       expect(learning.dueAt).toBeTypeOf('number'); // minute-level due time carried over
       expect(learning.step).toBe(0);

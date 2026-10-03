@@ -85,7 +85,7 @@ test.describe('flashcard browser', () => {
     await freshLoginAsTestUser(page);
     await page.goto('/#/flashcards');
     await page.getByRole('link', { name: /Laws of Motion/ }).first().click();
-    await expect(page).toHaveURL(/flashcards\/deck-phy-laws-of-motion/);
+    await expect(page.getByRole('heading', { name: 'Laws of Motion' })).toBeVisible();
     await page.getByRole('button', { name: /^browse$/i }).click();
     await expect(page.getByLabel('Search cards')).toHaveValue('deck:"Laws of Motion"');
     await expect(page.getByText('10 of 830 cards')).toBeVisible({ timeout: 15_000 });

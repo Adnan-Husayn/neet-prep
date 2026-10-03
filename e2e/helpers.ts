@@ -149,3 +149,11 @@ export async function answerPracticeQuestions(page: Page, count: number) {
   await page.getByRole('button', { name: /^end$/i }).click();
   await expect(page.getByText(/session|results|summary/i).first()).toBeVisible({ timeout: 10_000 });
 }
+
+/** The seed version the app ships with, read from the source like defaultPassword(). */
+export function currentSeedVersion(): number {
+  const src = readFileSync(new URL('../src/lib/seed.ts', import.meta.url), 'utf8');
+  const m = src.match(/export const SEED_VERSION\s*=\s*(\d+)/);
+  if (!m) throw new Error('SEED_VERSION not found in src/lib/seed.ts');
+  return Number(m[1]);
+}

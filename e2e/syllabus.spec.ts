@@ -29,9 +29,9 @@ test('full syllabus is browsable and new chapters open without errors', async ({
   await expect(page.getByRole('heading', { name: /wave optics/i }).first()).toBeVisible();
   await expect(page.getByText(/Interference and Young's double-slit experiment/i)).toBeVisible();
 
-  // Only chapters with flashcards get a deck.
+  // Every chapter has flashcards, so every chapter has a deck.
   await page.goto('/#/flashcards');
-  await expect(page.locator('a[aria-label*=" due, "]')).toHaveCount(12, { timeout: 15_000 });
+  await expect(page.locator('a[aria-label*=" due, "]')).toHaveCount(83, { timeout: 15_000 });
 
   expect(errors).toEqual([]);
 });

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { freshLoginAsTestUser, idbCount, idbGetAll, idbPut } from './helpers';
+import { currentSeedVersion, freshLoginAsTestUser, idbCount, idbGetAll, idbPut } from './helpers';
 
 /**
  * The 71 chapters added to the syllabus now have questions. This checks them
@@ -66,12 +66,26 @@ test('an install on seed v2 gets the new questions on next load and keeps its pr
         open.onerror = () => reject(open.error);
         open.onsuccess = () => {
           const db = open.result;
-          const tx = db.transaction(['questions', 'settings'], 'readwrite');
+          const tx = db.transaction(['questions', 'flashcards', 'decks', 'settings'], 'readwrite');
           const qs = tx.objectStore('questions');
           qs.openCursor().onsuccess = (e) => {
             const cursor = (e.target as IDBRequest<IDBCursorWithValue | null>).result;
             if (!cursor) return;
             if (!keep.includes((cursor.value as { chapter: string }).chapter)) cursor.delete();
+            cursor.continue();
+          };
+          // ...and the flashcards and decks that arrived with the later batches.
+          tx.objectStore('flashcards').openCursor().onsuccess = (e) => {
+            const cursor = (e.target as IDBRequest<IDBCursorWithValue | null>).result;
+            if (!cursor) return;
+            if ((cursor.value as { id: string }).id.startsWith('fc-')) cursor.delete();
+            cursor.continue();
+          };
+          tx.objectStore('decks').openCursor().onsuccess = (e) => {
+            const cursor = (e.target as IDBRequest<IDBCursorWithValue | null>).result;
+            if (!cursor) return;
+            const ids = (cursor.value as { cardIds: string[] }).cardIds;
+            if (ids.length > 0 && ids.every((id) => id.startsWith('fc-'))) cursor.delete();
             cursor.continue();
           };
           const st = tx.objectStore('settings');
@@ -86,15 +100,18 @@ test('an install on seed v2 gets the new questions on next load and keeps its pr
     ORIGINAL_CHAPTERS,
   );
   expect(await idbCount(page, 'questions')).toBe(180);
+  expect(await idbCount(page, 'flashcards')).toBe(120);
+  expect(await idbCount(page, 'decks')).toBe(12);
 
   await page.reload();
   await expect.poll(() => idbCount(page, 'questions'), { timeout: 30_000 }).toBe(TOTAL);
 
   const [settings] = await idbGetAll<{ seedVersion: number }>(page, 'settings');
-  expect(settings?.seedVersion).toBe(3);
+  expect(settings?.seedVersion).toBe(currentSeedVersion());
   const after = (await idbGetAll<{ id: string; status: string; repetitions: number; intervalDays: number }>(page, 'flashcards'))
     .find((c) => c.id === card.id);
   expect(after).toMatchObject({ status: 'review', repetitions: 4, intervalDays: 12 });
-  expect(await idbCount(page, 'flashcards')).toBe(120);
-  expect(await idbCount(page, 'decks')).toBe(12);
+  // 120 original + 710 new flashcards; one deck for each of the 83 chapters.
+  await expect.poll(() => idbCount(page, 'flashcards'), { timeout: 30_000 }).toBe(830);
+  expect(await idbCount(page, 'decks')).toBe(83);
 });

@@ -1,0 +1,13 @@
+{
+  "name": "NEET Prep — Question Library & Tests",
+  "short_name": "NEET Prep",
+  "description": "Fast offline-ready NEET-UG Question Library, Timed Tests, Timing Telemetry & Weakness Tracking.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#f6f6f3",
+  "theme_color": "#111110",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -1,19 +1,111 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta
-      name="description"
-      content="NEET Prep — a local-first, offline-ready personal NEET-UG preparation operating system."
-    />
-    <meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#101013" media="(prefers-color-scheme: dark)" />
-    <title>NEET Prep — Personal Command Center</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Simplified NEET-UG Question Library, Timed Tests, Timing Telemetry & Weakness Tracking.">
+<title>NEET Prep — Question Library & Tests</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="update-bar" id="updateBar" role="status">
+  <span>New version available — reload to update safely.</span>
+  <button id="reloadBtn" class="sm">Reload</button>
+</div>
+<header>
+  <div class="hdr">
+    <div class="brand"><b>NEET Prep</b><span>UG · 720</span></div>
+    <nav id="nav" aria-label="Main navigation">
+      <button data-v="library" class="on">Library</button>
+      <button data-v="tests">Tests</button>
+      <button data-v="insights">Insights</button>
+      <button data-v="data">Data</button>
+    </nav>
+    <div class="hdr-right">
+      <button id="themeBtn" aria-label="Toggle light or dark theme">Dark mode</button>
+    </div>
+  </div>
+</header>
+<main id="app" aria-live="polite">
+  <div class="muted" style="padding:40px 0;">Loading NEET-UG question bank…</div>
+</main>
+
+<!-- Add Question Modal -->
+<div class="modal-bg" id="addModal" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+  <div class="modal">
+    <h2 id="addModalTitle">Add Question to Library</h2>
+    <form id="addForm">
+      <div class="field-row">
+        <div class="field">
+          <label for="aqSubj">Subject</label>
+          <select id="aqSubj" required>
+            <option value="physics">Physics</option>
+            <option value="chemistry">Chemistry</option>
+            <option value="botany">Botany</option>
+            <option value="zoology">Zoology</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="aqChap">Chapter</label>
+          <input id="aqChap" type="text" list="chapDatalist" placeholder="e.g. Current Electricity" required>
+          <datalist id="chapDatalist"></datalist>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="aqTopic">Topic</label>
+          <input id="aqTopic" type="text" placeholder="e.g. Ohm's law">
+        </div>
+        <div class="field">
+          <label for="aqDiff">Difficulty</label>
+          <select id="aqDiff">
+            <option value="easy">easy</option>
+            <option value="medium" selected>medium</option>
+            <option value="hard">hard</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="aqStem">Question stem</label>
+        <textarea id="aqStem" rows="2" placeholder="Enter question stem…" required></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field"><label for="aqO0">Option A</label><input id="aqO0" type="text" required></div>
+        <div class="field"><label for="aqO1">Option B</label><input id="aqO1" type="text" required></div>
+        <div class="field"><label for="aqO2">Option C</label><input id="aqO2" type="text" required></div>
+        <div class="field"><label for="aqO3">Option D</label><input id="aqO3" type="text" required></div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="aqAns">Correct option</label>
+          <select id="aqAns">
+            <option value="0">A</option>
+            <option value="1">B</option>
+            <option value="2">C</option>
+            <option value="3">D</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="aqConcept">Concept tag (optional)</label>
+          <input id="aqConcept" type="text" placeholder="Short label">
+        </div>
+      </div>
+      <div class="field">
+        <label for="aqExp">Explanation</label>
+        <textarea id="aqExp" rows="2" placeholder="Concise NCERT-aligned reasoning…" required></textarea>
+      </div>
+      <div id="aqErr" class="small" style="color:var(--bad);margin-bottom:8px;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" id="closeAddBtn">Cancel</button>
+        <button type="submit" class="primary">Save to Library</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="app.js" defer></script>
+</body>
 </html>
